@@ -11,6 +11,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -43,6 +44,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DarkMode
@@ -56,6 +58,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
@@ -63,6 +66,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
@@ -76,7 +80,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.toShape
@@ -98,6 +101,9 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -737,55 +743,80 @@ fun ConnectedChoiceGroup(
     }
 }
 
-/** Three-way theme picker: System across the top, Dark | Light below, forming one rounded block. */
+private val themeModeOptions = listOf(
+    Triple(ThemeMode.System, Icons.Rounded.Smartphone, R.string.theme_system),
+    Triple(ThemeMode.Dark, Icons.Rounded.DarkMode, R.string.theme_dark),
+    Triple(ThemeMode.Light, Icons.Rounded.LightMode, R.string.theme_light),
+)
+
+/**
+ * Theme dropdown: a tonal pill showing the current mode that opens a menu of all modes.
+ * [expanded] is hoisted so the whole settings row can open it too.
+ */
 @Composable
-fun ThemeModePicker(selected: ThemeMode, onSelected: (ThemeMode) -> Unit, modifier: Modifier = Modifier) {
+fun ThemeModeDropdown(
+    selected: ThemeMode,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onSelected: (ThemeMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val haptic = LocalHapticFeedback.current
-    val colors = ToggleButtonDefaults.colors(
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        checkedContainerColor = MaterialTheme.colorScheme.primary,
-        checkedContentColor = MaterialTheme.colorScheme.onPrimary
-    )
-    val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-
-    @Composable
-    fun Option(mode: ThemeMode, icon: ImageVector, label: String, shape: Shape, itemModifier: Modifier) {
-        val checked = selected == mode
-        ToggleButton(
-            checked = checked,
-            onCheckedChange = {
-                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                onSelected(mode)
-            },
-            shapes = ToggleButtonShapes(shape = shape, pressedShape = shape, checkedShape = RoundedCornerShape(50)),
-            colors = colors,
-            border = if (checked) null else border,
-            modifier = itemModifier.height(44.dp).pointerHoverIcon(PointerIcon.Hand)
+    val (_, currentIcon, currentLabel) = themeModeOptions.first { it.first == selected }
+    Box(modifier) {
+        val source = remember { MutableInteractionSource() }
+        val pressed by source.collectIsPressedAsState()
+        val corner by animateIntAsState(if (pressed) 25 else 50, expressiveSpring(), label = "themeCorner")
+        val arrowRotation by animateFloatAsState(if (expanded) 180f else 0f, expressiveSpring(), label = "themeArrow")
+        Surface(
+            onClick = { onExpandedChange(true) },
+            modifier = Modifier
+                .height(40.dp)
+                .pointerHoverIcon(PointerIcon.Hand)
+                .semantics { role = Role.DropdownList },
+            shape = RoundedCornerShape(corner),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            interactionSource = source
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(label, maxLines = 1)
+            Row(Modifier.padding(start = 14.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(currentIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(currentLabel), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Spacer(Modifier.width(2.dp))
+                Icon(
+                    Icons.Rounded.ArrowDropDown, contentDescription = null,
+                    modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = arrowRotation }
+                )
+            }
         }
-    }
-
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Option(
-            ThemeMode.System, Icons.Rounded.Smartphone, stringResource(R.string.theme_system),
-            RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomStartPercent = 15, bottomEndPercent = 15),
-            Modifier.fillMaxWidth()
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            Option(
-                ThemeMode.Dark, Icons.Rounded.DarkMode, stringResource(R.string.theme_dark),
-                RoundedCornerShape(topStartPercent = 15, topEndPercent = 15, bottomStartPercent = 50, bottomEndPercent = 15),
-                Modifier.weight(1f)
-            )
-            Option(
-                ThemeMode.Light, Icons.Rounded.LightMode, stringResource(R.string.theme_light),
-                RoundedCornerShape(topStartPercent = 15, topEndPercent = 15, bottomStartPercent = 15, bottomEndPercent = 50),
-                Modifier.weight(1f)
-            )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpandedChange(false) },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier.animateContentSize(expressiveSpring())
+        ) {
+            themeModeOptions.forEach { (mode, icon, label) ->
+                val isSelected = mode == selected
+                val accent = MaterialTheme.colorScheme.primary
+                DropdownMenuItem(
+                    text = { Text(stringResource(label), fontWeight = if (isSelected) FontWeight.SemiBold else null) },
+                    leadingIcon = { Icon(icon, contentDescription = null) },
+                    trailingIcon = if (isSelected) {
+                        { Icon(Icons.Rounded.Check, contentDescription = null) }
+                    } else null,
+                    colors = if (isSelected) {
+                        MenuDefaults.itemColors(textColor = accent, leadingIconColor = accent, trailingIconColor = accent)
+                    } else MenuDefaults.itemColors(),
+                    modifier = Modifier.semantics { this.selected = isSelected },
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onSelected(mode)
+                        onExpandedChange(false)
+                    }
+                )
+            }
         }
     }
 }

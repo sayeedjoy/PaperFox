@@ -27,6 +27,8 @@ data class AppPreferences(
     val textZoom: Int = 100,
     /** DNS preset the user said they configured; purely an acknowledgement, never verified. */
     val dnsAcknowledgedPreset: String = "",
+    /** Explore shows newspapers as a grid of tiles instead of a list. */
+    val exploreGrid: Boolean = false,
 )
 
 /** Small typed settings in Preferences DataStore (PRD §10: AppPreferences). */
@@ -52,6 +54,7 @@ class SettingsRepository @Inject constructor(
                 defaultCountry = p[DEFAULT_COUNTRY] ?: "BD",
                 textZoom = p[TEXT_ZOOM] ?: 100,
                 dnsAcknowledgedPreset = p[DNS_ACK] ?: "",
+                exploreGrid = p[EXPLORE_GRID] ?: false,
             )
         }
 
@@ -62,6 +65,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setDefaultCountry(country: String) = dataStore.edit { it[DEFAULT_COUNTRY] = country }
     suspend fun setTextZoom(percent: Int) = dataStore.edit { it[TEXT_ZOOM] = percent.coerceIn(50, 300) }
     suspend fun setDnsAcknowledged(preset: String) = dataStore.edit { it[DNS_ACK] = preset }
+    suspend fun setExploreGrid(grid: Boolean) = dataStore.edit { it[EXPLORE_GRID] = grid }
 
     /** Resets everything except the onboarding flag, so the user isn't sent back to the intro. */
     suspend fun reset() = dataStore.edit { prefs ->
@@ -79,5 +83,6 @@ class SettingsRepository @Inject constructor(
         val DEFAULT_COUNTRY = stringPreferencesKey("default_country")
         val TEXT_ZOOM = intPreferencesKey("text_zoom")
         val DNS_ACK = stringPreferencesKey("dns_acknowledged_preset")
+        val EXPLORE_GRID = booleanPreferencesKey("explore_grid")
     }
 }

@@ -44,6 +44,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -68,7 +69,7 @@ import com.debugly.paperfox.ui.components.OptionDialog
 import com.debugly.paperfox.ui.components.SectionHeader
 import com.debugly.paperfox.ui.components.SegmentedGroup
 import com.debugly.paperfox.ui.components.SettingsItem
-import com.debugly.paperfox.ui.components.ThemeModePicker
+import com.debugly.paperfox.ui.components.ThemeModeDropdown
 import com.debugly.paperfox.ui.explore.countryLabel
 import com.debugly.paperfox.ui.navigation.DnsGuideRoute
 import com.debugly.paperfox.ui.navigation.LicensesRoute
@@ -135,10 +136,19 @@ fun SettingsScreen(
                     SegmentedGroup {
                         val count = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 4 else 3
                         var i = 0
+                        var themeMenuOpen by remember { mutableStateOf(false) }
                         SettingsItem(
                             icon = Icons.Rounded.Palette, title = stringResource(R.string.settings_theme),
-                            index = i++, count = count, badge = BadgeColors.Amber, onClick = {},
-                            bottomContent = { ThemeModePicker(prefs.themeMode, viewModel::setThemeMode) },
+                            index = i++, count = count, badge = BadgeColors.Amber,
+                            onClick = { themeMenuOpen = true },
+                            trailingContent = {
+                                ThemeModeDropdown(
+                                    selected = prefs.themeMode,
+                                    expanded = themeMenuOpen,
+                                    onExpandedChange = { themeMenuOpen = it },
+                                    onSelected = viewModel::setThemeMode,
+                                )
+                            },
                         )
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                             SettingsItem(

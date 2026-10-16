@@ -48,7 +48,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +76,13 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.background
+import androidx.compose.material.icons.automirrored.rounded.ViewList
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -86,7 +96,6 @@ import com.debugly.paperfox.domain.model.NewspaperSource
 import com.debugly.paperfox.ui.ExploreUiState
 import com.debugly.paperfox.ui.ExploreViewModel
 import com.debugly.paperfox.ui.SourceItem
-import com.debugly.paperfox.ui.components.ConnectedChoiceGroup
 import com.debugly.paperfox.ui.components.EmptyState
 import com.debugly.paperfox.ui.components.ExpressiveIconButton
 import com.debugly.paperfox.ui.components.ExpressiveTonalButton
@@ -117,6 +126,7 @@ fun ExploreScreen(
         onCountryChange = viewModel::setCountry,
         onClearFilters = viewModel::clearFilters,
         onFavoriteChange = viewModel::setFavorite,
+        onGridChange = viewModel::setGrid,
         onOpen = { source -> onOpenReader(source.homepageUrl, source.id) },
         onOpenDnsGuide = onOpenDnsGuide,
     )
@@ -134,11 +144,14 @@ private fun ExploreContent(
     onCountryChange: (String) -> Unit,
     onClearFilters: () -> Unit,
     onFavoriteChange: (String, Boolean) -> Unit,
+    onGridChange: (Boolean) -> Unit,
     onOpen: (NewspaperSource) -> Unit,
     onOpenDnsGuide: () -> Unit,
 ) {
     var showCountryDialog by rememberSaveable { mutableStateOf(false) }
-    val gap = if (isExpanded) 12.dp else ListItemDefaults.SegmentedGap
+    // Grouped list rows hug with the 2dp segmented gap; tiles and wide-screen cards stand apart.
+    val separateCards = isExpanded || state.isGrid
+    val gap = if (separateCards) 12.dp else ListItemDefaults.SegmentedGap
 
     if (state.isLoading) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
@@ -146,7 +159,11 @@ private fun ExploreContent(
     }
 
     LazyVerticalGrid(
-        columns = if (isExpanded) GridCells.Adaptive(340.dp) else GridCells.Fixed(1),
+        columns = when {
+            state.isGrid -> GridCells.Adaptive(if (isExpanded) 200.dp else 156.dp)
+            isExpanded -> GridCells.Adaptive(340.dp)
+            else -> GridCells.Fixed(1)
+        },
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = ListEndPadding),
         verticalArrangement = Arrangement.spacedBy(gap),
@@ -158,25 +175,12 @@ private fun ExploreContent(
         fullWidth("search") {
             Column {
                 SearchField(query = state.query, onQueryChange = onQueryChange)
-                Spacer(Modifier.height(16.dp))
-                ConnectedChoiceGroup(
-                    options = listOf(
-                        stringResource(R.string.filter_all_languages),
-                        stringResource(R.string.language_bangla),
-                        stringResource(R.string.language_english),
-                    ),
-                    selectedIndex = LanguageFilters.indexOf(state.language).coerceAtLeast(0),
-                    onSelected = { onLanguageChange(LanguageFilters[it]) },
-                )
-                Spacer(Modifier.height(8.dp))
-                FilterChip(
-                    selected = state.country.isNotEmpty(),
-                    onClick = { showCountryDialog = true },
-                    label = { Text(countryLabel(state.country)) },
-                    leadingIcon = { Icon(Icons.Rounded.Public, null, Modifier.size(FilterChipDefaults.IconSize)) },
-                    trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(FilterChipDefaults.IconSize)) },
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+                Spacer(Modifier.height(12.dp))
+                FilterRow(
+                    country = state.country,
+                    language = state.language,
+                    onCountryClick = { showCountryDialog = true },
+                    onLanguageChange = onLanguageChange,
                 )
             }
         }
@@ -191,10 +195,17 @@ private fun ExploreContent(
         }
 
         fullWidth("results-header") {
-            SectionHeader(
-                text = stringResource(R.string.explore_results, state.results.size),
-                modifier = Modifier.padding(top = 24.dp),
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Top pad mirrors SectionHeader's built-in bottom pad so the label centres on the toggle.
+                SectionHeader(
+                    text = stringResource(R.string.explore_results, state.results.size),
+                    modifier = Modifier.weight(1f).padding(top = 8.dp).semantics { heading() },
+                )
+                LayoutToggle(isGrid = state.isGrid, onGridChange = onGridChange)
+            }
         }
 
         if (state.results.isEmpty()) {
@@ -210,20 +221,31 @@ private fun ExploreContent(
             }
         } else {
             itemsIndexed(state.results, key = { _, item -> item.source.id }) { index, item ->
-                SourceCard(
-                    item = item,
-                    icon = state.icons[item.source.id],
-                    isFirst = index == 0,
-                    isLast = index == state.results.lastIndex,
-                    standalone = isExpanded,
-                    onOpen = { onOpen(item.source) },
-                    onFavoriteChange = { onFavoriteChange(item.source.id, it) },
-                    modifier = Modifier.animateItem(
-                        placementSpec = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold),
-                        fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                        fadeOutSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    ),
+                val modifier = Modifier.animateItem(
+                    placementSpec = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold),
+                    fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    fadeOutSpec = spring(stiffness = Spring.StiffnessMediumLow),
                 )
+                if (state.isGrid) {
+                    SourceTile(
+                        item = item,
+                        icon = state.icons[item.source.id],
+                        onOpen = { onOpen(item.source) },
+                        onFavoriteChange = { onFavoriteChange(item.source.id, it) },
+                        modifier = modifier,
+                    )
+                } else {
+                    SourceCard(
+                        item = item,
+                        icon = state.icons[item.source.id],
+                        isFirst = index == 0,
+                        isLast = index == state.results.lastIndex,
+                        standalone = separateCards,
+                        onOpen = { onOpen(item.source) },
+                        onFavoriteChange = { onFavoriteChange(item.source.id, it) },
+                        modifier = modifier,
+                    )
+                }
             }
         }
 
@@ -306,6 +328,171 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
             unfocusedIndicatorColor = Color.Transparent,
         ),
     )
+}
+
+/** Region dropdown chip, then single-select language chips; scrolls sideways on narrow screens. */
+@Composable
+private fun FilterRow(
+    country: String,
+    language: String,
+    onCountryClick: () -> Unit,
+    onLanguageChange: (String) -> Unit,
+) {
+    val languageLabels = listOf(
+        stringResource(R.string.filter_all_languages),
+        stringResource(R.string.language_bangla),
+        stringResource(R.string.language_english),
+    )
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item(key = "country") {
+            // A dropdown, not an on/off choice: keep it neutral so only the language pick stands out.
+            ExploreChip(
+                selected = false,
+                onClick = onCountryClick,
+                label = countryLabel(country),
+                leadingIcon = Icons.Rounded.Public,
+                trailingIcon = Icons.Rounded.ArrowDropDown,
+            )
+        }
+        item(key = "divider") {
+            Box(
+                Modifier
+                    .padding(horizontal = 4.dp, vertical = 8.dp)
+                    .size(width = 1.dp, height = 24.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+        }
+        items(LanguageFilters.size, key = { "lang-" + LanguageFilters[it] }) { index ->
+            val code = LanguageFilters[index]
+            ExploreChip(
+                selected = language == code,
+                onClick = { onLanguageChange(code) },
+                label = languageLabels[index],
+                leadingIcon = if (language == code) Icons.Rounded.Check else null,
+            )
+        }
+    }
+}
+
+/**
+ * Filled pill chip with no outline: tonal at rest, primary when selected (secondaryContainer is
+ * too close to surfaceContainerHigh in neutral wallpaper palettes to read as "on").
+ */
+@Composable
+private fun ExploreChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    leadingIcon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
+) {
+    val haptic = LocalHapticFeedback.current
+    FilterChip(
+        selected = selected,
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            onClick()
+        },
+        label = { Text(label, maxLines = 1) },
+        leadingIcon = leadingIcon?.let { { Icon(it, null, Modifier.size(FilterChipDefaults.IconSize)) } },
+        trailingIcon = trailingIcon?.let { { Icon(it, null, Modifier.size(FilterChipDefaults.IconSize)) } },
+        shape = RoundedCornerShape(50),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+            selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+        border = null,
+        modifier = Modifier.height(40.dp).pointerHoverIcon(PointerIcon.Hand),
+    )
+}
+
+/** Connected list | grid icon toggle; the checked side morphs to a full pill. */
+@Composable
+private fun LayoutToggle(isGrid: Boolean, onGridChange: (Boolean) -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    val options = listOf(
+        Triple(false, Icons.AutoMirrored.Rounded.ViewList, R.string.explore_view_list),
+        Triple(true, Icons.Rounded.GridView, R.string.explore_view_grid),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+        options.forEachIndexed { index, (grid, icon, label) ->
+            val checked = isGrid == grid
+            ToggleButton(
+                checked = checked,
+                onCheckedChange = {
+                    haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    onGridChange(grid)
+                },
+                shapes = if (index == 0) ButtonGroupDefaults.connectedLeadingButtonShapes()
+                else ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                colors = ToggleButtonDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    checkedContainerColor = MaterialTheme.colorScheme.primary,
+                    checkedContentColor = MaterialTheme.colorScheme.onPrimary,
+                ),
+                contentPadding = PaddingValues(horizontal = 14.dp),
+                modifier = Modifier.height(40.dp).pointerHoverIcon(PointerIcon.Hand),
+            ) {
+                Icon(icon, contentDescription = stringResource(label), modifier = Modifier.size(20.dp))
+            }
+        }
+    }
+}
+
+/** Grid tile: big favicon, name, domain; heart in the corner. */
+@Composable
+private fun SourceTile(
+    item: SourceItem,
+    icon: SourceIcon?,
+    onOpen: () -> Unit,
+    onFavoriteChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val source = item.source
+    GroupedCard(
+        isFirst = true,
+        isLast = true,
+        standalone = true,
+        onClick = onOpen,
+        onClickLabel = stringResource(R.string.action_open),
+        modifier = modifier,
+    ) {
+        Box(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                SourceAvatar(source, icon, size = 64.dp)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    source.localName ?: source.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    minLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    source.primaryHost.removePrefix("www."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                FavoriteToggle(checked = item.isFavorite, onCheckedChange = onFavoriteChange, name = source.name)
+            }
+        }
+    }
 }
 
 @Composable

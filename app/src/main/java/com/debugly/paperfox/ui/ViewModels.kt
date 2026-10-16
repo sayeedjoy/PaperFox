@@ -68,6 +68,7 @@ data class ExploreUiState(
     val results: List<SourceItem> = emptyList(),
     val favorites: List<NewspaperSource> = emptyList(),
     val totalSources: Int = 0,
+    val isGrid: Boolean = false,
     val icons: Map<String, SourceIcon> = emptyMap(),
 )
 
@@ -76,7 +77,7 @@ private data class ExploreFilters(val query: String = "", val language: String =
 @HiltViewModel
 class ExploreViewModel @Inject constructor(
     newspapers: NewspaperRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     private val favorites: FavoritesRepository,
     favicons: FaviconRepository,
 ) : ViewModel() {
@@ -111,6 +112,7 @@ class ExploreViewModel @Inject constructor(
             results = filtered.map { SourceItem(it, it.id in favoriteSet) },
             favorites = favoriteIds.mapNotNull { byId[it] },
             totalSources = sources.size,
+            isGrid = prefs.exploreGrid,
             icons = icons,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExploreUiState())
@@ -119,6 +121,8 @@ class ExploreViewModel @Inject constructor(
     fun setLanguage(language: String) = filters.update { it.copy(language = language) }
     fun setCountry(country: String) = filters.update { it.copy(country = country) }
     fun clearFilters() = filters.update { ExploreFilters(query = it.query, language = "", country = "") }
+
+    fun setGrid(grid: Boolean) = viewModelScope.launch { settings.setExploreGrid(grid) }
 
     fun setFavorite(sourceId: String, favorite: Boolean) = viewModelScope.launch {
         favorites.toggle(sourceId, favorite)
