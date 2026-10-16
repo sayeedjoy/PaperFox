@@ -106,4 +106,32 @@ class FilterEngineTest {
         assertTrue(bundled.matches("cdn.taboola.com"))
         assertFalse(bundled.matches("www.prothomalo.com"))
     }
+
+    @Test
+    fun `third-party option is accepted but other options are not`() {
+        val parsed = HostRuleSet.parse(
+            """
+            ||ads.example^${'$'}third-party
+            ||popup.example^${'$'}popup
+            ||wild*.example^${'$'}third-party
+            ||nocaret.example
+            """.trimIndent()
+        )
+        assertEquals(1, parsed.size)
+        assertTrue(parsed.matches("cdn.ads.example"))
+    }
+
+    @Test
+    fun `bundled AdGuard section parses and combines with the built-in list`() {
+        val builtIn = File("src/main/assets/filters/default_blocklist.txt").readText()
+        val adguard = File("src/main/assets/filters/adguard_mobile_adservers.txt").readText()
+        val adguardOnly = HostRuleSet.parse(adguard)
+        val combined = HostRuleSet.parse(builtIn + "\n" + adguard)
+        assertTrue(adguardOnly.size > 800)
+        assertTrue(adguardOnly.matches("ad.youku.com"))
+        assertEquals(HostRuleSet.parse(builtIn).version, combined.version)
+        assertTrue(combined.matches("cdn.taboola.com"))
+        assertTrue(combined.matches("ad.youku.com"))
+        assertFalse(combined.matches("www.prothomalo.com"))
+    }
 }

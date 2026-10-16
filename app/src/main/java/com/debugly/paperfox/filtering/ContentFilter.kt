@@ -24,7 +24,10 @@ import java.io.ByteArrayInputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Loads the bundled, reviewed rule pack off the main thread and publishes it atomically. */
+/**
+ * Loads the bundled rule packs off the main thread and publishes them as one set, atomically.
+ * The PaperFox list comes first so its `Version:` header is the one reported in Settings.
+ */
 @Singleton
 class RuleSetRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -35,17 +38,29 @@ class RuleSetRepository @Inject constructor(
 
     init {
         scope.launch(Dispatchers.IO) {
-            runCatching {
-                context.assets.open(BUNDLED_LIST).bufferedReader().use { it.readText() }
-            }.mapCatching(HostRuleSet::parse)
+            // A list that fails to load is skipped; the others still apply.
+            val texts = BUNDLED_LISTS.mapNotNull { path ->
+                runCatching { context.assets.open(path).bufferedReader().use { it.readText() } }
+                    .onFailure { Log.w(TAG, "Bundled filter list $path failed to load", it) }
+                    .getOrNull()
+            }
+            if (texts.isEmpty()) {
+                Log.w(TAG, "No bundled filter list loaded; filtering inactive")
+                return@launch
+            }
+            runCatching { HostRuleSet.parse(texts.joinToString("\n")) }
                 .onSuccess { _rules.value = it }
-                .onFailure { Log.w(TAG, "Bundled filter list failed to load; filtering inactive", it) }
+                .onFailure { Log.w(TAG, "Bundled filter lists failed to parse; filtering inactive", it) }
         }
     }
 
     private companion object {
         const val TAG = "RuleSetRepository"
-        const val BUNDLED_LIST = "filters/default_blocklist.txt"
+        val BUNDLED_LISTS = listOf(
+            "filters/default_blocklist.txt",
+            // GPL-3.0, AdGuard; see assets/licenses/adguard_filters_GPL-3.0.txt.
+            "filters/adguard_mobile_adservers.txt",
+        )
     }
 }
 

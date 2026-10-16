@@ -79,9 +79,11 @@ class HostRuleSet private constructor(
             val withoutComment = line.substringBefore(" #").substringBefore("\t#").trim()
             return when {
                 withoutComment.startsWith("||") -> {
-                    val body = withoutComment.removePrefix("||")
-                    // Only the exact "||host^" form; rules with paths or options are skipped.
-                    if (!body.endsWith("^") || body.dropLast(1).any { it == '/' || it == '$' || it == '*' }) null
+                    // Only "||host^", optionally with "$third-party" (the engine only ever blocks
+                    // third-party requests, so it changes nothing). Paths, wildcards and any other
+                    // option are skipped.
+                    val body = withoutComment.removePrefix("||").removeSuffix("\$third-party")
+                    if (!body.endsWith("^") || body.dropLast(1).any { it == '/' || it == '$' || it == '*' || it == '^' }) null
                     else body.dropLast(1).lowercase()
                 }
                 withoutComment.startsWith("0.0.0.0 ") || withoutComment.startsWith("127.0.0.1 ") ||
