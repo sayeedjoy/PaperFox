@@ -98,6 +98,7 @@
     <string name="reader_clear_site_body">%1$s-এর কুকি ও সংরক্ষিত ডেটা মুছে যাবে। এই সাইট থেকে আপনি সাইন আউট হয়ে যেতে পারেন।</string>
     <string name="reader_site_data_cleared">সাইটের ডেটা মুছে ফেলা হয়েছে</string>
     <string name="reader_block_on_site">এই সাইটে বিজ্ঞাপন ব্লক করুন</string>
+    <string name="reader_load_images">ছবি লোড করুন</string>
     <string name="reader_protection_on">এই সাইটে সুরক্ষা চালু আছে</string>
     <string name="reader_protection_off">এই সাইটে সুরক্ষা বন্ধ আছে</string>
     <string name="reader_filter_on_for_site">এই সাইটের জন্য ফিল্টার চালু হয়েছে</string>
@@ -133,6 +134,9 @@
     <string name="settings_section_appearance">চেহারা</string>
     <string name="settings_section_protection">গোপনীয়তা ও সুরক্ষা</string>
     <string name="settings_section_explore">খুঁজুন</string>
+    <string name="settings_section_connection">সংযোগ</string>
+    <string name="settings_data_saver">ডেটা সেভার</string>
+    <string name="settings_data_saver_subtitle">পেজ ও শিরোনামের ছবি লোড হয় না। ধীর বা ব্যয়বহুল সংযোগে কাজে আসে।</string>
     <string name="settings_section_data">আপনার ডেটা</string>
     <string name="settings_section_about">সম্পর্কে</string>
     <string name="settings_theme">থিম</string>

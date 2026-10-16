@@ -4,6 +4,7 @@ import android.util.Log
 import com.debugly.paperfox.data.db.FeedDao
 import com.debugly.paperfox.data.db.FeedItemEntity
 import com.debugly.paperfox.data.repository.NewspaperRepository
+import com.debugly.paperfox.data.repository.SettingsRepository
 import com.debugly.paperfox.domain.model.FeedItem
 import com.debugly.paperfox.domain.model.NewspaperSource
 import kotlinx.coroutines.CancellationException
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
@@ -45,6 +47,7 @@ class FeedRepository @Inject constructor(
     private val client: OkHttpClient,
     private val dao: FeedDao,
     private val newspapers: NewspaperRepository,
+    private val settings: SettingsRepository,
 ) {
     val items: Flow<List<FeedItem>> = dao.observeLatest(limit = 400).map { list ->
         list.map { FeedItem(it.url, it.sourceId, it.title, it.imageUrl, it.publishedAt) }
@@ -54,7 +57,6 @@ class FeedRepository @Inject constructor(
     val state: StateFlow<FeedRefreshState> = _state.asStateFlow()
 
     private val refreshLock = Mutex()
-    private val network = Semaphore(MAX_PARALLEL)
 
     /**
      * Fetches feeds of papers in [region] only (ISO country; empty means every region), unless
@@ -70,6 +72,9 @@ class FeedRepository @Inject constructor(
             var sources = emptyList<NewspaperSource>()
             try {
                 sources = feedSources(region)
+                // Fewer downloads sharing a slow link means each finishes before callTimeout.
+                val dataSaver = settings.preferences.first().dataSaver
+                val network = Semaphore(if (dataSaver) MAX_PARALLEL_DATA_SAVER else MAX_PARALLEL)
                 val failed = withContext(Dispatchers.IO) {
                     coroutineScope {
                         sources.map { source ->
@@ -139,6 +144,7 @@ class FeedRepository @Inject constructor(
         const val TAG = "FeedRepository"
         const val USER_AGENT = "PaperFox/1.0 (Android; feed reader)"
         const val MAX_PARALLEL = 4
+        const val MAX_PARALLEL_DATA_SAVER = 2
         const val MAX_FEED_BYTES = 2L * 1024 * 1024
         const val MIN_INTERVAL_MS = 15L * 60 * 1000
         const val MAX_AGE_MS = 3L * 24 * 60 * 60 * 1000

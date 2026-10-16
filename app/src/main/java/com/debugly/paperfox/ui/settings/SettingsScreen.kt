@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.DataSaverOn
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FilterList
@@ -206,6 +207,21 @@ fun SettingsScreen(
                             subtitle = stringResource(R.string.settings_dns_subtitle),
                             index = 3, count = 4, badge = BadgeColors.Cyan,
                             onClick = { onNavigate(DnsGuideRoute) },
+                        )
+                    }
+                    Spacer(Modifier.height(32.dp))
+                }
+
+                // ----- Connection -----
+                item {
+                    SectionHeader(stringResource(R.string.settings_section_connection))
+                    SegmentedGroup {
+                        SettingsItem(
+                            icon = Icons.Rounded.DataSaverOn, title = stringResource(R.string.settings_data_saver),
+                            subtitle = stringResource(R.string.settings_data_saver_subtitle),
+                            index = 0, count = 1, badge = BadgeColors.Mint,
+                            onClick = { viewModel.setDataSaver(!prefs.dataSaver) },
+                            trailingContent = { ExpressiveSwitch(prefs.dataSaver, viewModel::setDataSaver) },
                         )
                     }
                     Spacer(Modifier.height(32.dp))

@@ -29,6 +29,12 @@ data class AppPreferences(
     val dnsAcknowledgedPreset: String = "",
     /** Explore shows newspapers as a grid of tiles instead of a list. */
     val exploreGrid: Boolean = false,
+    /** Latest tab language filter (BCP-47), empty for all papers. */
+    val latestLanguage: String = "",
+    /** Latest tab single-paper filter (catalog id), empty for every paper. */
+    val latestSourceId: String = "",
+    /** Manual Data saver: no page or headline images, gentler feed fetching. No network detection (INTERNET only). */
+    val dataSaver: Boolean = false,
 )
 
 /** Small typed settings in Preferences DataStore (PRD §10: AppPreferences). */
@@ -55,6 +61,9 @@ class SettingsRepository @Inject constructor(
                 textZoom = p[TEXT_ZOOM] ?: 100,
                 dnsAcknowledgedPreset = p[DNS_ACK] ?: "",
                 exploreGrid = p[EXPLORE_GRID] ?: false,
+                latestLanguage = p[LATEST_LANGUAGE] ?: "",
+                latestSourceId = p[LATEST_SOURCE] ?: "",
+                dataSaver = p[DATA_SAVER] ?: false,
             )
         }
 
@@ -66,6 +75,15 @@ class SettingsRepository @Inject constructor(
     suspend fun setTextZoom(percent: Int) = dataStore.edit { it[TEXT_ZOOM] = percent.coerceIn(50, 300) }
     suspend fun setDnsAcknowledged(preset: String) = dataStore.edit { it[DNS_ACK] = preset }
     suspend fun setExploreGrid(grid: Boolean) = dataStore.edit { it[EXPLORE_GRID] = grid }
+    suspend fun setDataSaver(enabled: Boolean) = dataStore.edit { it[DATA_SAVER] = enabled }
+
+    /** Setting a language clears the paper filter, which may belong to another language. */
+    suspend fun setLatestLanguage(language: String) = dataStore.edit {
+        it[LATEST_LANGUAGE] = language
+        it[LATEST_SOURCE] = ""
+    }
+
+    suspend fun setLatestSource(sourceId: String?) = dataStore.edit { it[LATEST_SOURCE] = sourceId.orEmpty() }
 
     /** Resets everything except the onboarding flag, so the user isn't sent back to the intro. */
     suspend fun reset() = dataStore.edit { prefs ->
@@ -84,5 +102,8 @@ class SettingsRepository @Inject constructor(
         val TEXT_ZOOM = intPreferencesKey("text_zoom")
         val DNS_ACK = stringPreferencesKey("dns_acknowledged_preset")
         val EXPLORE_GRID = booleanPreferencesKey("explore_grid")
+        val LATEST_LANGUAGE = stringPreferencesKey("latest_language")
+        val LATEST_SOURCE = stringPreferencesKey("latest_source")
+        val DATA_SAVER = booleanPreferencesKey("data_saver")
     }
 }

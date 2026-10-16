@@ -44,8 +44,6 @@ import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ButtonGroupDefaults
@@ -78,7 +76,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.Check
@@ -101,6 +98,7 @@ import com.debugly.paperfox.ui.components.ExpressiveIconButton
 import com.debugly.paperfox.ui.components.ExpressiveTonalButton
 import com.debugly.paperfox.ui.components.GroupedCard
 import com.debugly.paperfox.ui.components.SourceAvatar
+import com.debugly.paperfox.ui.components.TonalFilterChip
 import com.debugly.paperfox.data.favicon.SourceIcon
 import com.debugly.paperfox.ui.components.OptionDialog
 import com.debugly.paperfox.ui.components.SectionHeader
@@ -346,7 +344,7 @@ private fun FilterRow(
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item(key = "country") {
             // A dropdown, not an on/off choice: keep it neutral so only the language pick stands out.
-            ExploreChip(
+            TonalFilterChip(
                 selected = false,
                 onClick = onCountryClick,
                 label = countryLabel(country),
@@ -364,7 +362,7 @@ private fun FilterRow(
         }
         items(LanguageFilters.size, key = { "lang-" + LanguageFilters[it] }) { index ->
             val code = LanguageFilters[index]
-            ExploreChip(
+            TonalFilterChip(
                 selected = language == code,
                 onClick = { onLanguageChange(code) },
                 label = languageLabels[index],
@@ -372,43 +370,6 @@ private fun FilterRow(
             )
         }
     }
-}
-
-/**
- * Filled pill chip with no outline: tonal at rest, primary when selected (secondaryContainer is
- * too close to surfaceContainerHigh in neutral wallpaper palettes to read as "on").
- */
-@Composable
-private fun ExploreChip(
-    selected: Boolean,
-    onClick: () -> Unit,
-    label: String,
-    leadingIcon: ImageVector? = null,
-    trailingIcon: ImageVector? = null,
-) {
-    val haptic = LocalHapticFeedback.current
-    FilterChip(
-        selected = selected,
-        onClick = {
-            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            onClick()
-        },
-        label = { Text(label, maxLines = 1) },
-        leadingIcon = leadingIcon?.let { { Icon(it, null, Modifier.size(FilterChipDefaults.IconSize)) } },
-        trailingIcon = trailingIcon?.let { { Icon(it, null, Modifier.size(FilterChipDefaults.IconSize)) } },
-        shape = RoundedCornerShape(50),
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            selectedContainerColor = MaterialTheme.colorScheme.primary,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
-            selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
-        ),
-        border = null,
-        modifier = Modifier.height(40.dp).pointerHoverIcon(PointerIcon.Hand),
-    )
 }
 
 /** Connected list | grid icon toggle; the checked side morphs to a full pill. */

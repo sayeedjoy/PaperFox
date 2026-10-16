@@ -10,14 +10,12 @@ import com.debugly.paperfox.data.repository.SettingsRepository
 import com.debugly.paperfox.domain.model.FeedItem
 import com.debugly.paperfox.domain.model.NewspaperSource
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -30,13 +28,19 @@ data class LatestUiState(
     val region: String = "",
     /** Regions that have at least one paper with a public feed. */
     val regions: List<String> = emptyList(),
-    /** Papers in [region] that offer a feed, favorites first. */
+    /** Languages among the region's feed papers; the filter shows only when there are several. */
+    val languages: List<String> = emptyList(),
+    /** Selected language (BCP-47), empty for all papers. */
+    val language: String = "",
+    /** Papers in [region] and [language] that offer a feed, favorites first. */
     val sources: List<NewspaperSource> = emptyList(),
     /** Selected paper id, or null for every paper in the region. */
     val selectedSourceId: String? = null,
     val headlines: List<HeadlineItem> = emptyList(),
     val icons: Map<String, SourceIcon> = emptyMap(),
     val hasRefreshed: Boolean = false,
+    /** Off under Data saver: headline thumbnails aren't downloaded. */
+    val showImages: Boolean = true,
 )
 
 /** Latest headlines from the selected region's papers (their public RSS/Atom feeds). */
@@ -49,7 +53,11 @@ class LatestViewModel @Inject constructor(
     private val settings: SettingsRepository,
 ) : ViewModel() {
 
-    private val selected = MutableStateFlow<String?>(null)
+    // Saved in settings so the filters survive leaving the app. Data saver rides along to stay
+    // within combine's five typed flows.
+    private val filters = settings.preferences
+        .map { Triple(it.latestSourceId.ifEmpty { null }, it.latestLanguage, it.dataSaver) }
+        .distinctUntilChanged()
     private val region = settings.preferences.map { it.defaultCountry }.distinctUntilChanged()
 
     private val regionSources = combine(newspapers.sources, favorites.favoriteIds, region) { sources, favIds, region ->
@@ -63,22 +71,24 @@ class LatestViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<LatestUiState> = combine(
-        regionSources, feeds.items, feeds.state, selected, favicons.icons,
-    ) { (region, regions, sources), items, refresh, selectedId, icons ->
-        val byId = sources.associateBy { it.id }
-        val selectedInRegion = selectedId?.takeIf { it in byId }
+        regionSources, feeds.items, feeds.state, filters, favicons.icons,
+    ) { (region, regions, regionPapers), items, refresh, (selectedId, lang, dataSaver), icons ->
+        val languages = HeadlineFilter.languages(regionPapers)
+        val effectiveLanguage = HeadlineFilter.effectiveLanguage(lang, languages)
+        val papers = HeadlineFilter.papers(regionPapers, effectiveLanguage)
         LatestUiState(
             isLoading = false,
             isRefreshing = refresh.isRefreshing,
             region = region,
             regions = regions,
-            sources = sources,
-            selectedSourceId = selectedInRegion,
-            headlines = items
-                .filter { selectedInRegion == null || it.sourceId == selectedInRegion }
-                .mapNotNull { item -> byId[item.sourceId]?.let { HeadlineItem(item, it) } },
+            languages = languages,
+            language = effectiveLanguage,
+            sources = papers,
+            selectedSourceId = selectedId?.takeIf { id -> papers.any { it.id == id } },
+            headlines = HeadlineFilter.headlines(items, papers, selectedId),
             icons = icons,
             hasRefreshed = refresh.region == region && refresh.lastRefreshedAt > 0,
+            showImages = !dataSaver,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LatestUiState())
 
@@ -92,11 +102,20 @@ class LatestViewModel @Inject constructor(
         viewModelScope.launch { feeds.refresh(uiState.value.region, force = true) }
     }
 
-    fun select(sourceId: String?) = selected.update { sourceId }
+    fun select(sourceId: String?) {
+        viewModelScope.launch { settings.setLatestSource(sourceId) }
+    }
+
+    /** Empty [code] shows every language; a paper picked in another language is cleared. */
+    fun setLanguage(code: String) {
+        viewModelScope.launch { settings.setLatestLanguage(code) }
+    }
 
     /** Changes the app-wide region (also used as Explore's default). */
     fun setRegion(country: String) {
-        selected.value = null
-        viewModelScope.launch { settings.setDefaultCountry(country) }
+        viewModelScope.launch {
+            settings.setLatestSource(null)
+            settings.setDefaultCountry(country)
+        }
     }
 }

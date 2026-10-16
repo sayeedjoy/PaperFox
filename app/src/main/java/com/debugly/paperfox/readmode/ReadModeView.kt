@@ -64,12 +64,13 @@ sealed interface ReadModeState {
 
 /**
  * Distraction-free view: just the title, the main image and the content, in the app's own
- * typography. [textZoom] is the reader's text-size setting.
+ * typography. [textZoom] is the reader's text-size setting; [showImages] is off under Data saver.
  */
 @Composable
 fun ReadModeView(
     state: ReadModeState,
     textZoom: Int,
+    showImages: Boolean,
     onRetry: () -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
@@ -79,7 +80,7 @@ fun ReadModeView(
             ReadModeState.Off -> Unit
             ReadModeState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
             is ReadModeState.Shown -> when (val result = state.result) {
-                is ReadModeResult.Ready -> Article(result.article, textZoom)
+                is ReadModeResult.Ready -> Article(result.article, textZoom, showImages)
                 ReadModeResult.Paywalled -> Message(Icons.Rounded.Lock, R.string.article_paywalled_title, R.string.article_paywalled_body, onExit)
                 ReadModeResult.Empty -> Message(Icons.Rounded.Web, R.string.article_unreadable_title, R.string.article_unreadable_body, onExit)
                 ReadModeResult.Failed -> Message(
@@ -91,7 +92,7 @@ fun ReadModeView(
 }
 
 @Composable
-private fun Article(article: CleanArticle, textZoom: Int) {
+private fun Article(article: CleanArticle, textZoom: Int, showImages: Boolean) {
     val zoom = textZoom / 100f
     val body = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp * zoom, lineHeight = 1.7.em)
     val heading = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp * zoom, lineHeight = 1.4.em, fontWeight = FontWeight.SemiBold)
@@ -109,7 +110,7 @@ private fun Article(article: CleanArticle, textZoom: Int) {
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            article.leadImage?.let { image ->
+            article.leadImage?.takeIf { showImages }?.let { image ->
                 item(key = "image") {
                     AsyncImage(
                         model = image,
@@ -125,7 +126,9 @@ private fun Article(article: CleanArticle, textZoom: Int) {
                 }
             }
             item(key = "gap") { Spacer(Modifier.height(20.dp)) }
-            itemsIndexed(article.blocks, key = { index, _ -> index }) { _, block -> Block(block, body, heading) }
+            itemsIndexed(article.blocks, key = { index, _ -> index }) { _, block ->
+                if (showImages || block.t != "img") Block(block, body, heading)
+            }
         }
     }
 }

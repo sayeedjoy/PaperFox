@@ -38,8 +38,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -59,8 +57,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +77,9 @@ import com.debugly.paperfox.ui.components.ExpressiveTonalButton
 import com.debugly.paperfox.ui.components.GroupedCard
 import com.debugly.paperfox.ui.components.OptionDialog
 import com.debugly.paperfox.ui.components.SourceAvatar
+import com.debugly.paperfox.ui.components.TonalFilterChip
+import com.debugly.paperfox.ui.explore.languageLabel
+import androidx.compose.material.icons.rounded.Check
 import com.debugly.paperfox.ui.explore.countryLabel
 import com.debugly.paperfox.ui.navigation.ListEndPadding
 
@@ -135,7 +134,12 @@ fun LatestScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 fullWidth("chips") {
-                    FilterRow(state, onRegionClick = { showRegions = true }, onSelect = viewModel::select)
+                    FilterRow(
+                        state,
+                        onRegionClick = { showRegions = true },
+                        onLanguageChange = viewModel::setLanguage,
+                        onSelect = viewModel::select,
+                    )
                 }
                 when {
                     state.sources.isEmpty() -> fullWidth("no-feeds") {
@@ -165,13 +169,14 @@ fun LatestScreen(
                     else -> {
                         val hero = state.headlines.first()
                         fullWidth("hero-" + hero.item.url) {
-                            HeroCard(hero, state.icons[hero.source.id], onClick = { open(hero) })
+                            HeroCard(hero, state.icons[hero.source.id], state.showImages, onClick = { open(hero) })
                         }
                         val rest = state.headlines.drop(1)
                         itemsIndexed(rest, key = { _, h -> h.item.url }) { index, headline ->
                             HeadlineCard(
                                 headline = headline,
                                 icon = state.icons[headline.source.id],
+                                showImage = state.showImages,
                                 isFirst = index == 0,
                                 isLast = index == rest.lastIndex,
                                 standalone = isExpanded,
@@ -215,44 +220,65 @@ private fun LazyGridScope.fullWidth(key: String, content: @Composable () -> Unit
     item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
 }
 
-/** Region selector first, then "All papers" and one chip per paper in the region. */
+/** Region and language (All papers / বাংলা / English) on one row; the papers in that language below. */
 @Composable
-private fun FilterRow(state: LatestUiState, onRegionClick: () -> Unit, onSelect: (String?) -> Unit) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(bottom = 16.dp),
-    ) {
-        item(key = "region") {
-            FilterChip(
-                selected = true,
-                onClick = onRegionClick,
-                label = { Text(countryLabel(state.region), maxLines = 1) },
-                leadingIcon = { Icon(Icons.Rounded.Public, null, Modifier.size(FilterChipDefaults.IconSize)) },
-                trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(FilterChipDefaults.IconSize)) },
-                shape = RoundedCornerShape(50),
-                modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-            )
-        }
-        if (state.sources.size > 1) {
-            item(key = "all") {
-                FilterChip(
-                    selected = state.selectedSourceId == null,
-                    onClick = { onSelect(null) },
-                    label = { Text(stringResource(R.string.latest_all_papers)) },
-                    leadingIcon = { Icon(Icons.Rounded.DynamicFeed, null, Modifier.size(FilterChipDefaults.IconSize)) },
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
+private fun FilterRow(
+    state: LatestUiState,
+    onRegionClick: () -> Unit,
+    onLanguageChange: (String) -> Unit,
+    onSelect: (String?) -> Unit,
+) {
+    Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item(key = "region") {
+                // A dropdown, not an on/off choice: neutral, so only the language pick stands out.
+                TonalFilterChip(
+                    selected = false,
+                    onClick = onRegionClick,
+                    label = countryLabel(state.region),
+                    leadingIcon = Icons.Rounded.Public,
+                    trailingIcon = Icons.Rounded.ArrowDropDown,
                 )
             }
-            items(state.sources, key = { it.id }) { source ->
-                FilterChip(
-                    selected = state.selectedSourceId == source.id,
-                    onClick = { onSelect(if (state.selectedSourceId == source.id) null else source.id) },
-                    label = { Text(source.localName ?: source.name, maxLines = 1) },
-                    leadingIcon = { SourceAvatar(source, state.icons[source.id], size = 20.dp) },
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.pointerHoverIcon(PointerIcon.Hand),
-                )
+            if (state.languages.size > 1) {
+                item(key = "divider") {
+                    Box(
+                        Modifier
+                            .padding(horizontal = 4.dp, vertical = 8.dp)
+                            .size(width = 1.dp, height = 24.dp)
+                            .background(MaterialTheme.colorScheme.outlineVariant)
+                    )
+                }
+                item(key = "all") {
+                    val selected = state.language.isEmpty()
+                    TonalFilterChip(
+                        selected = selected,
+                        onClick = { onLanguageChange("") },
+                        label = stringResource(R.string.latest_all_papers),
+                        leadingIcon = if (selected) Icons.Rounded.Check else Icons.Rounded.DynamicFeed,
+                    )
+                }
+                items(state.languages, key = { "lang-$it" }) { code ->
+                    val selected = state.language == code
+                    TonalFilterChip(
+                        selected = selected,
+                        onClick = { onLanguageChange(code) },
+                        label = languageLabel(listOf(code)),
+                        leadingIcon = if (selected) Icons.Rounded.Check else null,
+                    )
+                }
+            }
+        }
+        if (state.sources.size > 1) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(state.sources, key = { it.id }) { source ->
+                    TonalFilterChip(
+                        selected = state.selectedSourceId == source.id,
+                        onClick = { onSelect(if (state.selectedSourceId == source.id) null else source.id) },
+                        label = source.localName ?: source.name,
+                        leadingContent = { SourceAvatar(source, state.icons[source.id], size = 20.dp) },
+                    )
+                }
             }
         }
     }
@@ -278,9 +304,9 @@ private fun SourceLine(headline: HeadlineItem, icon: SourceIcon?, avatarSize: Dp
 }
 
 @Composable
-private fun HeroCard(headline: HeadlineItem, icon: SourceIcon?, onClick: () -> Unit) {
+private fun HeroCard(headline: HeadlineItem, icon: SourceIcon?, showImage: Boolean, onClick: () -> Unit) {
     GroupedCard(isFirst = true, isLast = true, standalone = true, onClick = onClick, modifier = Modifier.padding(bottom = 16.dp)) {
-        headline.item.imageUrl?.let { image ->
+        headline.item.imageUrl?.takeIf { showImage }?.let { image ->
             AsyncImage(
                 model = image,
                 contentDescription = null,
@@ -309,6 +335,7 @@ private fun HeroCard(headline: HeadlineItem, icon: SourceIcon?, onClick: () -> U
 private fun HeadlineCard(
     headline: HeadlineItem,
     icon: SourceIcon?,
+    showImage: Boolean,
     isFirst: Boolean,
     isLast: Boolean,
     standalone: Boolean,
@@ -330,7 +357,7 @@ private fun HeadlineCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            headline.item.imageUrl?.let { image ->
+            headline.item.imageUrl?.takeIf { showImage }?.let { image ->
                 Spacer(Modifier.width(16.dp))
                 AsyncImage(
                     model = image,

@@ -58,6 +58,9 @@ data class ReaderUiState(
     val filteringGlobal: Boolean,
     val filteringForSite: Boolean,
     val textZoom: Int,
+    val dataSaver: Boolean = false,
+    /** Data saver is on and the user hasn't asked for images in this reader session. */
+    val blockImages: Boolean = false,
 )
 
 sealed interface ReaderEvent {
@@ -107,9 +110,11 @@ class ReaderViewModel @AssistedInject constructor(
     private val isBookmarked = page.map { it.url }.distinctUntilChanged()
         .flatMapLatest { bookmarks.isBookmarked(it) }
 
+    private val imagesRequested = MutableStateFlow(false)
+
     val uiState: StateFlow<ReaderUiState> = combine(
-        page, isBookmarked, contentFilter.policy, settings.preferences,
-    ) { page, bookmarked, policy, prefs ->
+        page, isBookmarked, contentFilter.policy, settings.preferences, imagesRequested,
+    ) { page, bookmarked, policy, prefs, imagesRequested ->
         val host = Domains.hostOf(page.url).orEmpty()
         val site = if (host.isEmpty()) "" else Domains.registrableDomain(host)
         ReaderUiState(
@@ -121,6 +126,8 @@ class ReaderViewModel @AssistedInject constructor(
             filteringGlobal = policy.globalEnabled,
             filteringForSite = site.isNotEmpty() && policy.isEnabledFor(site),
             textZoom = prefs.textZoom,
+            dataSaver = prefs.dataSaver,
+            blockImages = prefs.dataSaver && !imagesRequested,
         )
     }.stateIn(
         viewModelScope,
@@ -207,6 +214,9 @@ class ReaderViewModel @AssistedInject constructor(
     fun setTextZoom(percent: Int) {
         viewModelScope.launch { settings.setTextZoom(percent) }
     }
+
+    /** Overrides Data saver for this reader only; the setting itself stays on. */
+    fun toggleImages() = imagesRequested.update { !it }
 
     // ----- User actions -----------------------------------------------------------------------
 

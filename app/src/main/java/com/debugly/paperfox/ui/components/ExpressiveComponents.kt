@@ -58,6 +58,8 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -698,6 +700,46 @@ fun InfoCard(
 // ---------------------------------------------------------------------------------------------
 
 /** Connected single-select button group (2–4 options). Checked item morphs to a full pill. */
+/**
+ * Filled pill chip with no outline: tonal at rest, primary when selected (secondaryContainer is
+ * too close to surfaceContainerHigh in neutral wallpaper palettes to read as "on").
+ * [leadingContent] replaces [leadingIcon] when the chip needs something richer, like a favicon.
+ */
+@Composable
+fun TonalFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
+    leadingContent: (@Composable () -> Unit)? = null,
+) {
+    val haptic = LocalHapticFeedback.current
+    FilterChip(
+        selected = selected,
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            onClick()
+        },
+        label = { Text(label, maxLines = 1) },
+        leadingIcon = leadingContent ?: leadingIcon?.let { { Icon(it, null, Modifier.size(FilterChipDefaults.IconSize)) } },
+        trailingIcon = trailingIcon?.let { { Icon(it, null, Modifier.size(FilterChipDefaults.IconSize)) } },
+        shape = RoundedCornerShape(50),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+            selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+        border = null,
+        modifier = modifier.height(40.dp).pointerHoverIcon(PointerIcon.Hand),
+    )
+}
+
 @Composable
 fun ConnectedChoiceGroup(
     options: List<String>,

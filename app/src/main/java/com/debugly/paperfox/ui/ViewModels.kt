@@ -220,6 +220,7 @@ class SettingsViewModel @Inject constructor(
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { settings.setThemeMode(mode) }
     fun setDynamicColor(enabled: Boolean) = viewModelScope.launch { settings.setDynamicColor(enabled) }
     fun setFilteringEnabled(enabled: Boolean) = viewModelScope.launch { settings.setFilteringEnabled(enabled) }
+    fun setDataSaver(enabled: Boolean) = viewModelScope.launch { settings.setDataSaver(enabled) }
     fun setTextZoom(percent: Int) = viewModelScope.launch { settings.setTextZoom(percent) }
     fun setDefaultCountry(country: String) = viewModelScope.launch { settings.setDefaultCountry(country) }
     fun setDnsAcknowledged(preset: String) = viewModelScope.launch { settings.setDnsAcknowledged(preset) }

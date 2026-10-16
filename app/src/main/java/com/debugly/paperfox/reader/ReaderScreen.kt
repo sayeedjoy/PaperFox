@@ -53,6 +53,7 @@ import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.GppBad
 import androidx.compose.material.icons.rounded.GppMaybe
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.Refresh
@@ -170,6 +171,8 @@ fun ReaderScreen(
 
     // Settings that follow state.
     LaunchedEffect(webView, state.textZoom) { webView.settings.textZoom = state.textZoom }
+    // Turning this off makes WebView fetch the current page's images, so no reload is needed.
+    LaunchedEffect(webView, state.blockImages) { webView.settings.blockNetworkImage = state.blockImages }
     LaunchedEffect(webView, state.filteringForSite) {
         // With protection on, third-party cookies are refused too; an exception restores them.
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, !state.filteringForSite)
@@ -216,6 +219,7 @@ fun ReaderScreen(
         },
         onToggleSiteFiltering = { viewModel.setFilteringForSite(!state.filteringForSite) },
         onTextSize = { showTextSize = true },
+        onToggleImages = viewModel::toggleImages,
     )
 
     Scaffold(
@@ -232,6 +236,7 @@ fun ReaderScreen(
                 ReadModeView(
                     state = readMode,
                     textZoom = state.textZoom,
+                    showImages = !state.blockImages,
                     onRetry = { viewModel.enterReadMode { script, onResult -> webView.evaluateJavascript(script, onResult) } },
                     onExit = viewModel::exitReadMode,
                 )
@@ -296,6 +301,7 @@ private class ReaderActions(
     val onReadMode: () -> Unit,
     val onToggleSiteFiltering: () -> Unit,
     val onTextSize: () -> Unit,
+    val onToggleImages: () -> Unit,
 )
 
 @Composable
@@ -343,7 +349,7 @@ private fun ReaderTopBar(state: ReaderUiState, readModeOn: Boolean, actions: Rea
                 onClick = actions.onReadMode,
                 icon = Icons.Rounded.AutoStories,
                 contentDescription = stringResource(if (readModeOn) R.string.read_mode_exit else R.string.reader_read_mode),
-                enabled = state.page.error == null,
+                enabled = state.page.error == null && (!state.page.isLoading || readModeOn),
                 containerColor = if (readModeOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = if (readModeOn) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                 size = 44.dp,
@@ -369,6 +375,14 @@ private fun ReaderTopBar(state: ReaderUiState, readModeOn: Boolean, actions: Rea
                     enabled = state.filteringGlobal && state.site.isNotEmpty(),
                     onClick = { dismiss(); actions.onToggleSiteFiltering() },
                 )
+                if (state.dataSaver) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.reader_load_images)) },
+                        leadingIcon = { Icon(Icons.Rounded.Image, null) },
+                        trailingIcon = { Checkbox(checked = !state.blockImages, onCheckedChange = null) },
+                        onClick = { dismiss(); actions.onToggleImages() },
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.reader_open_in_browser)) },
                     leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
