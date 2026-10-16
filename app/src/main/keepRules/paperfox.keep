@@ -1,0 +1,11 @@
+# R8 keep rules for PaperFox. Libraries (Hilt, Room, kotlinx.serialization, Coil, OkHttp, AndroidX)
+# ship their own consumer rules; only add rules here for app code reached by reflection.
+
+# Navigation 3's NavKeySerializer restores the saved back stack after process death with
+# Class.forName(name) + serializer(KClass), which looks up INSTANCE / Companion reflectively.
+# Names may be obfuscated: they are written and read by the same build.
+-keep,allowobfuscation class * implements androidx.navigation3.runtime.NavKey {
+    static ** INSTANCE;
+    static ** Companion;
+    kotlinx.serialization.KSerializer serializer(...);
+}

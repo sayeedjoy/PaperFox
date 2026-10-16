@@ -29,9 +29,10 @@ android {
 
     buildTypes {
         release {
+            // R8 shrinks, optimizes and obfuscates app and library code; app keep rules live in
+            // src/main/keepRules/ (AGP picks up *.keep there).
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }
