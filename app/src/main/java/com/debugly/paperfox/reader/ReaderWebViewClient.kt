@@ -21,6 +21,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.debugly.paperfox.filtering.ContentFilter
+import com.debugly.paperfox.filtering.Domains
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 enum class ReaderError { Offline, Secure, Unsafe, InvalidLink, Crashed, Generic }
@@ -99,7 +100,12 @@ class ReaderWebViewClient(
         listener.onPageStarted(url)
     }
 
+    override fun onPageCommitVisible(view: WebView, url: String) {
+        applyCosmeticFiltering(view, url)
+    }
+
     override fun onPageFinished(view: WebView, url: String) {
+        applyCosmeticFiltering(view, url)
         listener.onPageFinished(url, view.title)
         listener.onHistoryChanged(url, view.canGoBack(), view.canGoForward())
     }
@@ -146,6 +152,11 @@ class ReaderWebViewClient(
     private fun updateTopLevelHost(host: String) {
         topLevelHost = host
         filter.activeTopLevelHost = host
+    }
+
+    private fun applyCosmeticFiltering(view: WebView, url: String) {
+        val site = Domains.siteOf(url) ?: return
+        if (filter.isEnabledForSite(site)) view.evaluateJavascript(CosmeticFilterScript.source, null)
     }
 }
 
