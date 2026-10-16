@@ -1,3 +1,258 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PaperFox</string>
+    <string name="app_name" translatable="false">PaperFox</string>
+
+    <!-- Common -->
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="more_options">More options</string>
+    <string name="action_open">Open</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_reset">Reset</string>
+
+    <!-- Navigation -->
+    <string name="tab_explore">Explore</string>
+    <string name="tab_favorites">Favorites</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Languages & regions -->
+    <string name="language_system">System default</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_bangla" translatable="false">বাংলা</string>
+    <string name="filter_all_languages">All</string>
+    <string name="filter_all_countries">All countries</string>
+    <string name="country_bangladesh">Bangladesh</string>
+
+    <!-- Theme -->
+    <string name="theme_system">System</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Start reading</string>
+    <string name="onboarding_tagline">Your newspapers in one calm place, with fewer ads and trackers.</string>
+    <string name="onboarding_language_title">Language and region</string>
+    <string name="onboarding_region">Show newspapers from</string>
+    <string name="onboarding_privacy_title">How PaperFox protects you</string>
+    <string name="onboarding_point_filter_title">Fewer ads and trackers</string>
+    <string name="onboarding_point_filter_body">PaperFox filters some advertising and tracking requests inside articles.</string>
+    <string name="onboarding_point_exception_title">Sites can be excepted</string>
+    <string name="onboarding_point_exception_body">If a site breaks, turn filtering off for just that site.</string>
+    <string name="onboarding_point_local_title">No account needed</string>
+    <string name="onboarding_point_local_body">Favorites and bookmarks stay on this device.</string>
+
+    <!-- Explore -->
+    <string name="explore_search_hint">Search newspapers</string>
+    <string name="explore_clear_search">Clear search</string>
+    <string name="explore_your_favorites">Your favorites</string>
+    <string name="explore_results">Newspapers · %1$d</string>
+    <string name="explore_empty">No newspapers match your search and filters.</string>
+    <string name="explore_clear_filters">Clear filters</string>
+    <string name="explore_country_title">Country</string>
+    <string name="explore_disclaimer">PaperFox opens each publisher\'s own website. Listings don\'t imply endorsement by or affiliation with any publisher.</string>
+    <string name="source_subtitle">%1$s · %2$s</string>
+    <string name="favorite_add_cd">Add %1$s to favorites</string>
+    <string name="favorite_remove_cd">Remove %1$s from favorites</string>
+
+    <!-- Favorites & bookmarks -->
+    <string name="favorites_tab_sources">Newspapers</string>
+    <string name="favorites_tab_bookmarks">Bookmarks</string>
+    <string name="favorites_empty">No favorite newspapers yet. Tap the heart on any newspaper in Explore.</string>
+    <string name="favorites_browse">Browse newspapers</string>
+    <string name="favorites_reorder">Reorder favorites</string>
+    <string name="favorites_reorder_done">Done reordering</string>
+    <string name="favorites_reorder_hint">Use the arrows to reorder</string>
+    <string name="favorites_move_up">Move %1$s up</string>
+    <string name="favorites_move_down">Move %1$s down</string>
+    <string name="favorite_removed">%1$s removed from favorites</string>
+    <string name="bookmarks_empty">Bookmarks you save while reading appear here.</string>
+    <string name="bookmark_saved">Bookmark saved</string>
+    <string name="bookmark_removed">Bookmark removed</string>
+    <string name="bookmark_deleted">Bookmark deleted</string>
+    <string name="bookmark_edit_title">Edit bookmark</string>
+    <string name="bookmark_edit_cd">Edit bookmark %1$s</string>
+    <string name="bookmark_title_label">Title</string>
+    <string name="bookmark_title_error">Enter a title</string>
+    <string name="bookmark_delete">Delete bookmark</string>
+
+    <!-- Reader -->
+    <string name="reader_close">Close</string>
+    <string name="reader_secure">Secure connection</string>
+    <string name="reader_back">Back</string>
+    <string name="reader_forward">Forward</string>
+    <string name="reader_reload">Reload</string>
+    <string name="reader_stop">Stop loading</string>
+    <string name="reader_add_bookmark">Bookmark this page</string>
+    <string name="reader_remove_bookmark">Remove bookmark</string>
+    <string name="reader_share">Share</string>
+    <string name="reader_open_in_browser">Open in browser</string>
+    <string name="reader_copy_link">Copy link</string>
+    <string name="reader_link_copied">Link copied</string>
+    <string name="reader_clear_site_data">Clear site data</string>
+    <string name="reader_clear_site_title">Clear site data?</string>
+    <string name="reader_clear_site_body">Cookies and stored data for %1$s will be removed. You may be signed out of this site.</string>
+    <string name="reader_site_data_cleared">Site data cleared</string>
+    <string name="reader_block_on_site">Block ads on this site</string>
+    <string name="reader_protection_on">Protection is on for this site</string>
+    <string name="reader_protection_off">Protection is off for this site</string>
+    <string name="reader_filter_on_for_site">Filtering turned on for this site</string>
+    <string name="reader_filter_off_for_site">Filtering turned off for this site</string>
+    <string name="reader_try_without_filtering">Try without filtering</string>
+    <string name="reader_link_blocked">PaperFox blocked a link that could open another app or a local file</string>
+    <string name="reader_no_app">No app can open this link</string>
+    <string name="reader_download_prompt">This page wants to download a file</string>
+
+    <string name="protection_title">Protection on %1$s</string>
+    <string name="protection_on_subtitle">Known ad and tracker requests are blocked</string>
+    <string name="protection_off_subtitle">Everything on this site loads normally</string>
+    <string name="protection_global_off_title">Filtering is off everywhere</string>
+    <string name="protection_global_off_body">Turn on \"Block ads and trackers\" in Settings to filter this site.</string>
+    <string name="protection_blocked_label">requests blocked on this page</string>
+    <string name="protection_blocked_note">Counts only requests PaperFox could intercept. Some ads load from the publisher\'s own servers and can\'t be told apart from articles, so they aren\'t blocked.</string>
+
+    <!-- Reader errors -->
+    <string name="error_offline_title">Can\'t reach this site</string>
+    <string name="error_offline_body">Check your connection and try again. The site may also be down.</string>
+    <string name="error_secure_title">Secure connection failed</string>
+    <string name="error_secure_body">The site\'s security certificate couldn\'t be verified, so PaperFox stopped loading it to protect you.</string>
+    <string name="error_unsafe_title">Dangerous site</string>
+    <string name="error_unsafe_body">Safe Browsing flagged this page as harmful. PaperFox didn\'t open it.</string>
+    <string name="error_invalid_title">This link can\'t be opened</string>
+    <string name="error_invalid_body">Only secure web pages (https) can be opened in PaperFox.</string>
+    <string name="error_crashed_title">The page stopped working</string>
+    <string name="error_crashed_body">The page used too much memory or crashed. Try loading it again.</string>
+    <string name="error_generic_title">Something went wrong</string>
+    <string name="error_generic_body">The page couldn\'t be loaded. If it keeps happening, the filter may be blocking something the site needs.</string>
+
+    <!-- Settings -->
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_protection">Privacy and protection</string>
+    <string name="settings_section_explore">Explore</string>
+    <string name="settings_section_data">Your data</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_dynamic_color">Wallpaper colors</string>
+    <string name="settings_dynamic_color_subtitle">Match the app to your wallpaper</string>
+    <string name="settings_language">App language</string>
+    <string name="settings_text_size">Article text size</string>
+    <string name="settings_text_size_value">%1$d%%</string>
+    <string name="settings_filtering">Block ads and trackers</string>
+    <string name="settings_filtering_on">On for all sites except exceptions</string>
+    <string name="settings_filtering_off">Off. Pages load everything</string>
+    <string name="settings_exceptions">Site exceptions</string>
+    <string name="settings_exceptions_none">No exceptions</string>
+    <plurals name="settings_exceptions_count">
+        <item quantity="one">Filtering off on %1$d site</item>
+        <item quantity="other">Filtering off on %1$d sites</item>
+    </plurals>
+    <string name="settings_filter_list">Filter list</string>
+    <string name="settings_filter_list_value">Built-in · version %1$s · %2$d rules</string>
+    <string name="settings_dns_subtitle">Optional device-wide ad blocking</string>
+    <string name="settings_default_region">Default region</string>
+    <string name="settings_clear_browsing">Clear browsing data</string>
+    <string name="settings_clear_browsing_subtitle">Cookies, site storage and cache</string>
+    <string name="settings_clear_bookmarks">Clear bookmarks</string>
+    <string name="settings_clear_favorites">Clear favorites</string>
+    <string name="settings_reset">Reset preferences</string>
+    <string name="settings_reset_subtitle">Theme, filtering and site exceptions</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_privacy_subtitle">What PaperFox stores and sends</string>
+    <string name="settings_licenses_subtitle">Libraries, font and filter list</string>
+
+    <string name="confirm_clear_browsing_title">Clear browsing data?</string>
+    <string name="confirm_clear_browsing_body">All cookies, site storage and cached pages will be removed. You\'ll be signed out of publisher sites.</string>
+    <string name="confirm_clear_bookmarks_title">Clear all bookmarks?</string>
+    <string name="confirm_clear_bookmarks_body">Every saved article will be removed from this device. This can\'t be undone.</string>
+    <string name="confirm_clear_favorites_title">Clear all favorites?</string>
+    <string name="confirm_clear_favorites_body">Your favorite newspapers and their order will be removed. This can\'t be undone.</string>
+    <string name="confirm_reset_title">Reset preferences?</string>
+    <string name="confirm_reset_body">Theme, text size, region and filtering go back to defaults, and all site exceptions are removed. Bookmarks and favorites are kept.</string>
+    <string name="done_clear_browsing">Browsing data cleared</string>
+    <string name="done_clear_bookmarks">Bookmarks cleared</string>
+    <string name="done_clear_favorites">Favorites cleared</string>
+    <string name="done_reset">Preferences reset</string>
+
+    <!-- Site exceptions -->
+    <string name="exceptions_info_title">Filtering is off on these sites</string>
+    <string name="exceptions_info_body">You turned filtering off here, usually because a page didn\'t work. Tap the shield to turn filtering back on.</string>
+    <string name="exceptions_empty">No exceptions. Filtering is on for every site.</string>
+    <string name="exceptions_since">Since %1$s</string>
+    <string name="exceptions_remove_cd">Turn filtering back on for %1$s</string>
+    <string name="exceptions_removed">Filtering is back on for %1$s</string>
+
+    <!-- DNS guide -->
+    <string name="dns_guide_title">DNS protection guide</string>
+    <string name="dns_scope_title">Changes your device DNS, not just PaperFox</string>
+    <string name="dns_scope_body">Private DNS is an Android setting. It affects every app on this phone and must be turned on by you in Android Settings. PaperFox can\'t change it, and its built-in filtering works without it.</string>
+    <string name="dns_unsupported_title">Not available on this Android version</string>
+    <string name="dns_unsupported_body">Private DNS needs Android 9 or later. PaperFox\'s built-in filtering still works.</string>
+    <string name="dns_choose_provider">Choose a provider</string>
+    <string name="dns_recommended">Recommended</string>
+    <string name="dns_copy_hostname">Copy hostname</string>
+    <string name="dns_copied">Hostname copied</string>
+    <string name="dns_provider_docs">Provider docs</string>
+    <string name="dns_ack_button">I set it up</string>
+    <string name="dns_ack_status_title">You marked %1$s as set up</string>
+    <string name="dns_ack_status_body">PaperFox can\'t verify this. Check Android Settings to be sure Private DNS is still on.</string>
+    <string name="dns_ack_clear">Clear</string>
+    <string name="dns_adguard_title">AdGuard DNS</string>
+    <string name="dns_adguard_desc">Free public DNS that blocks ads and trackers for every app.</string>
+    <string name="dns_adguard_pros">No account, works right away</string>
+    <string name="dns_adguard_cons">AdGuard can see the domains your device looks up</string>
+    <string name="dns_adguard_family_title">AdGuard DNS Family</string>
+    <string name="dns_adguard_family_desc">Blocks ads and trackers, plus adult content and enforces safe search.</string>
+    <string name="dns_adguard_family_pros">Good for shared or children\'s devices</string>
+    <string name="dns_adguard_family_cons">Also restricts some sites, device-wide</string>
+    <string name="dns_controld_title">Control D Ads and Tracking</string>
+    <string name="dns_controld_desc">A free alternative that blocks ads and trackers.</string>
+    <string name="dns_controld_pros">No account, a good fallback</string>
+    <string name="dns_controld_cons">Control D can see the domains your device looks up</string>
+    <string name="dns_nextdns_title">NextDNS (your profile)</string>
+    <string name="dns_nextdns_desc">Uses your own NextDNS configuration and block lists.</string>
+    <string name="dns_nextdns_pros">Fully configurable</string>
+    <string name="dns_nextdns_cons">Needs your own NextDNS account</string>
+    <string name="dns_nextdns_id_label">Your configuration ID</string>
+    <string name="dns_nextdns_id_help">6 characters from your NextDNS dashboard. It never leaves this device.</string>
+    <string name="dns_nextdns_placeholder">&lt;your-id&gt;.dns.nextdns.io</string>
+    <string name="dns_steps_title">How to set it up</string>
+    <string name="dns_step_1">Copy the hostname of the provider you chose.</string>
+    <string name="dns_step_2">Open Android Settings → Network and internet → Private DNS. The menu name may differ by phone maker.</string>
+    <string name="dns_step_3">Choose \"Private DNS provider hostname\", paste the hostname (no https://) and save.</string>
+    <string name="dns_step_4">Come back to PaperFox. Filtering inside the app keeps working either way.</string>
+    <string name="dns_open_settings">Open Android settings</string>
+
+    <!-- Privacy notice -->
+    <string name="privacy_title">Privacy notice</string>
+    <string name="privacy_local_title">Stored on your device</string>
+    <string name="privacy_local_body">Your favorites, bookmarks, site exceptions and preferences are stored only on this device. PaperFox has no account and no server, and it never uploads the pages you read, your bookmarks or your history. App data is excluded from cloud backup.</string>
+    <string name="privacy_publishers_title">Publishers you open</string>
+    <string name="privacy_publishers_body">Opening a newspaper connects you directly to that publisher\'s website and any third parties it uses that aren\'t filtered. They can see your visit, set cookies and apply their own privacy policies, subscriptions and sign-ins.</string>
+    <string name="privacy_filtering_title">How filtering works</string>
+    <string name="privacy_filtering_body">PaperFox checks requests made by the page against a built-in list of known advertising and tracking domains and blocks matching third-party requests on the device. With filtering on, third-party cookies are also refused. Filtering can\'t catch everything, and you can turn it off for any site.</string>
+    <string name="privacy_dns_title">Private DNS</string>
+    <string name="privacy_dns_body">The DNS guide only shows instructions. If you turn on Private DNS in Android Settings, the provider you choose will see the domain names every app on your device looks up. PaperFox never sends your DNS choice or NextDNS ID anywhere.</string>
+    <string name="privacy_diagnostics_title">Diagnostics</string>
+    <string name="privacy_diagnostics_body">PaperFox doesn\'t collect analytics or crash reports. Android System WebView usage metrics are opted out.</string>
+    <string name="privacy_delete_title">Deleting your data</string>
+    <string name="privacy_delete_body">In Settings → Your data you can clear browsing data (cookies, storage, cache), bookmarks and favorites separately, or reset preferences. Uninstalling PaperFox removes everything.</string>
+
+    <!-- Licenses -->
+    <string name="licenses_title">Open-source licenses</string>
+    <string name="licenses_androidx_title">Android Jetpack</string>
+    <string name="licenses_androidx_body">AndroidX Compose, Material 3, Navigation 3, Room, DataStore, WebKit, AppCompat, Core and Lifecycle libraries. Apache License 2.0, © The Android Open Source Project.</string>
+    <string name="licenses_libraries_title">Other libraries</string>
+    <string name="licenses_libraries_body">Dagger Hilt (Apache 2.0, © Google). OkHttp, used for its Public Suffix List (Apache 2.0, © Square, Inc.; PSL under MPL 2.0, © Mozilla Foundation). Kotlin and kotlinx libraries (Apache 2.0, © JetBrains).</string>
+    <string name="licenses_font_title">Google Sans Flex</string>
+    <string name="licenses_font_body">Copyright 2015 The Google Sans Flex Authors. Licensed under the SIL Open Font License 1.1.</string>
+    <string name="licenses_filters_title">Filter list</string>
+    <string name="licenses_filters_body">The built-in list of ad and tracker hostnames was written for PaperFox. No third-party filter list text is redistributed.</string>
+    <string name="licenses_catalog_title">Newspaper names</string>
+    <string name="licenses_catalog_body">Newspaper names belong to their publishers and are used only to link to their official websites. No logos are included. Publishers can ask for corrections or removal.</string>
 </resources>
