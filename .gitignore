@@ -17,3 +17,6 @@ local.properties
 # Claude Code: keep shared config (.claude/skills, .claude/settings.json), ignore personal files
 .claude/settings.local.json
 CLAUDE.local.md
+
+# Kotlin compiler caches
+.kotlin/
