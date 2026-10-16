@@ -3,6 +3,9 @@ package com.debugly.paperfox.reader
 import android.graphics.Bitmap
 import androidx.annotation.StringRes
 import com.debugly.paperfox.data.favicon.FaviconRepository
+import com.debugly.paperfox.readmode.ReadModeScript
+import com.debugly.paperfox.readmode.ReadModeState
+import kotlinx.coroutines.flow.asStateFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -73,7 +76,8 @@ class ReaderViewModel @AssistedInject constructor(
     private val webData: WebDataCleaner,
     private val favicons: FaviconRepository,
     val contentFilter: ContentFilter,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
+    private val readModeScript: ReadModeScript,
 ) : ViewModel(), ReaderWebListener {
 
     @AssistedFactory
@@ -94,6 +98,11 @@ class ReaderViewModel @AssistedInject constructor(
 
     private val events = Channel<ReaderEvent>(Channel.BUFFERED)
     val eventFlow = events.receiveAsFlow()
+
+    private val _readMode = MutableStateFlow<ReadModeState>(ReadModeState.Off)
+    /** Read mode for the page currently open; any new page load turns it off. */
+    val readMode: StateFlow<ReadModeState> = _readMode.asStateFlow()
+    private var readModeRequest = 0
 
     private val isBookmarked = page.map { it.url }.distinctUntilChanged()
         .flatMapLatest { bookmarks.isBookmarked(it) }
@@ -132,6 +141,7 @@ class ReaderViewModel @AssistedInject constructor(
     override fun onPageStarted(url: String) {
         page.update { it.copy(url = url, isLoading = true, error = null, blockedCount = 0) }
         savedState[KEY_URL] = url
+        exitReadMode()
     }
 
     override fun onPageFinished(url: String, title: String?) {
@@ -166,6 +176,36 @@ class ReaderViewModel @AssistedInject constructor(
     var externalLinkHandler: ((String) -> Unit)? = null
     override fun onExternalLink(url: String) {
         externalLinkHandler?.invoke(url)
+    }
+
+    // ----- Read mode -------------------------------------------------------------------------
+
+    /**
+     * Starts Read mode for the open page. [evaluate] runs the script in the reader's WebView and
+     * reports the raw result; results for a page that has since changed are dropped.
+     */
+    fun enterReadMode(evaluate: (script: String, onResult: (String?) -> Unit) -> Unit) {
+        val request = ++readModeRequest
+        _readMode.value = ReadModeState.Loading
+        viewModelScope.launch {
+            val script = readModeScript.source()
+            if (request != readModeRequest) return@launch
+            evaluate(script) { raw ->
+                viewModelScope.launch {
+                    val result = readModeScript.decode(raw)
+                    if (request == readModeRequest) _readMode.value = ReadModeState.Shown(result)
+                }
+            }
+        }
+    }
+
+    fun exitReadMode() {
+        readModeRequest++
+        _readMode.value = ReadModeState.Off
+    }
+
+    fun setTextZoom(percent: Int) {
+        viewModelScope.launch { settings.setTextZoom(percent) }
     }
 
     // ----- User actions -----------------------------------------------------------------------

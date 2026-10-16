@@ -42,6 +42,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.CleaningServices
@@ -106,7 +107,11 @@ import com.debugly.paperfox.ui.components.ExpressiveTonalButton
 import com.debugly.paperfox.ui.components.IconBadge
 import com.debugly.paperfox.ui.components.InfoCard
 import com.debugly.paperfox.ui.components.MasterSwitchCard
+import com.debugly.paperfox.ui.components.OptionDialog
 import com.debugly.paperfox.ui.components.OverflowMenuPill
+import com.debugly.paperfox.readmode.ReadModeState
+import com.debugly.paperfox.readmode.ReadModeView
+import androidx.compose.material.icons.rounded.FormatSize
 import kotlinx.coroutines.launch
 
 @Composable
@@ -116,6 +121,9 @@ fun ReaderScreen(
     onOpenDnsGuide: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val readMode by viewModel.readMode.collectAsStateWithLifecycle()
+    val readModeOn = readMode != ReadModeState.Off
+    var showTextSize by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -179,6 +187,8 @@ fun ReaderScreen(
     }
 
     BackHandler(enabled = state.page.canGoBack && state.page.error == null) { webView.goBack() }
+    // Declared later, so it wins: Back leaves Read mode before navigating the page.
+    BackHandler(enabled = readModeOn) { viewModel.exitReadMode() }
 
     val actions = ReaderActions(
         onClose = onClose,
@@ -196,18 +206,36 @@ fun ReaderScreen(
         },
         onClearSiteData = { confirmClearSite = true },
         onShowProtection = { showProtection = true },
+        onReadMode = {
+            if (readModeOn) {
+                viewModel.exitReadMode()
+            } else {
+                // Runs on the page already loaded here, so it works on any site and any page.
+                viewModel.enterReadMode { script, onResult -> webView.evaluateJavascript(script, onResult) }
+            }
+        },
         onToggleSiteFiltering = { viewModel.setFilteringForSite(!state.filteringForSite) },
+        onTextSize = { showTextSize = true },
     )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
-        topBar = { ReaderTopBar(state, actions) },
+        topBar = { ReaderTopBar(state, readModeOn, actions) },
         bottomBar = { ReaderToolbar(state, actions) },
         snackbarHost = { AppSnackbarHost(snackbarHostState) },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
+            // The page stays loaded underneath, so leaving Read mode is instant.
+            AnimatedVisibility(visible = readModeOn, enter = fadeIn(), exit = fadeOut()) {
+                ReadModeView(
+                    state = readMode,
+                    textZoom = state.textZoom,
+                    onRetry = { viewModel.enterReadMode { script, onResult -> webView.evaluateJavascript(script, onResult) } },
+                    onExit = viewModel::exitReadMode,
+                )
+            }
             Crossfade(targetState = state.page.error, label = "readerError") { error ->
                 if (error != null) {
                     ReaderErrorPane(
@@ -229,6 +257,17 @@ fun ReaderScreen(
             onToggle = viewModel::setFilteringForSite,
             onOpenDnsGuide = { showProtection = false; onOpenDnsGuide() },
             onDismiss = { showProtection = false },
+        )
+    }
+    if (showTextSize) {
+        val options = listOf(85, 100, 115, 130, 150, 175, 200)
+        OptionDialog(
+            icon = Icons.Rounded.FormatSize,
+            title = stringResource(R.string.settings_text_size),
+            options = options.map { stringResource(R.string.settings_text_size_value, it) },
+            selectedIndex = options.indexOf(state.textZoom).coerceAtLeast(0),
+            onSelected = { viewModel.setTextZoom(options[it]); showTextSize = false },
+            onDismiss = { showTextSize = false },
         )
     }
     if (confirmClearSite) {
@@ -254,11 +293,13 @@ private class ReaderActions(
     val onCopyLink: () -> Unit,
     val onClearSiteData: () -> Unit,
     val onShowProtection: () -> Unit,
+    val onReadMode: () -> Unit,
     val onToggleSiteFiltering: () -> Unit,
+    val onTextSize: () -> Unit,
 )
 
 @Composable
-private fun ReaderTopBar(state: ReaderUiState, actions: ReaderActions) {
+private fun ReaderTopBar(state: ReaderUiState, readModeOn: Boolean, actions: ReaderActions) {
     Column(Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -298,6 +339,16 @@ private fun ReaderTopBar(state: ReaderUiState, actions: ReaderActions) {
                 }
             }
             Spacer(Modifier.width(8.dp))
+            ExpressiveIconButton(
+                onClick = actions.onReadMode,
+                icon = Icons.Rounded.AutoStories,
+                contentDescription = stringResource(if (readModeOn) R.string.read_mode_exit else R.string.reader_read_mode),
+                enabled = state.page.error == null,
+                containerColor = if (readModeOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = if (readModeOn) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                size = 44.dp,
+            )
+            Spacer(Modifier.width(8.dp))
             val protectedNow = state.filteringForSite
             ExpressiveIconButton(
                 onClick = actions.onShowProtection,
@@ -329,6 +380,11 @@ private fun ReaderTopBar(state: ReaderUiState, actions: ReaderActions) {
                     onClick = { dismiss(); actions.onCopyLink() },
                 )
                 DropdownMenuItem(
+                    text = { Text(stringResource(R.string.settings_text_size)) },
+                    leadingIcon = { Icon(Icons.Rounded.FormatSize, null) },
+                    onClick = { dismiss(); actions.onTextSize() },
+                )
+                DropdownMenuItem(
                     text = { Text(stringResource(R.string.reader_clear_site_data)) },
                     leadingIcon = { Icon(Icons.Rounded.CleaningServices, null) },
                     onClick = { dismiss(); actions.onClearSiteData() },
@@ -336,7 +392,7 @@ private fun ReaderTopBar(state: ReaderUiState, actions: ReaderActions) {
             }
         }
         AnimatedVisibility(
-            visible = state.page.isLoading && state.page.error == null,
+            visible = state.page.isLoading && state.page.error == null && !readModeOn,
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {

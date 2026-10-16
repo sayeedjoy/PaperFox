@@ -19,10 +19,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DynamicFeed
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.outlined.DynamicFeed
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -57,6 +59,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.debugly.paperfox.R
 import com.debugly.paperfox.reader.ReaderScreen
+import com.debugly.paperfox.latest.LatestScreen
 import com.debugly.paperfox.reader.ReaderViewModel
 import com.debugly.paperfox.ui.components.AppSnackbarHost
 import com.debugly.paperfox.ui.explore.ExploreScreen
@@ -88,7 +91,11 @@ fun PaperFoxNavigation(backStack: NavBackStack<NavKey>, isExpanded: Boolean) {
                 val viewModel = hiltViewModel<ReaderViewModel, ReaderViewModel.Factory>(
                     creationCallback = { factory -> factory.create(route) }
                 )
-                ReaderScreen(viewModel = viewModel, onClose = pop, onOpenDnsGuide = { navigate(DnsGuideRoute) })
+                ReaderScreen(
+                    viewModel = viewModel,
+                    onClose = pop,
+                    onOpenDnsGuide = { navigate(DnsGuideRoute) },
+                )
             }
             entry<DnsGuideRoute> { DnsGuideScreen(onBack = pop) }
             entry<SiteExceptionsRoute> { SiteExceptionsScreen(onBack = pop) }
@@ -100,11 +107,12 @@ fun PaperFoxNavigation(backStack: NavBackStack<NavKey>, isExpanded: Boolean) {
 
 private enum class Tab(@param:StringRes val label: Int, val icon: ImageVector, val selectedIcon: ImageVector) {
     Explore(R.string.tab_explore, Icons.Outlined.Newspaper, Icons.Rounded.Newspaper),
+    Latest(R.string.tab_latest, Icons.Outlined.DynamicFeed, Icons.Rounded.DynamicFeed),
     Favorites(R.string.tab_favorites, Icons.Rounded.FavoriteBorder, Icons.Rounded.Favorite),
     Settings(R.string.tab_settings, Icons.Outlined.Settings, Icons.Rounded.Settings),
 }
 
-/** Explore | Favorites | Settings with a short nav bar on phones and a wide rail on large screens. */
+/** Explore | Latest | Favorites | Settings: short nav bar on phones, wide rail on large screens. */
 @Composable
 private fun AppShell(
     isExpanded: Boolean,
@@ -164,6 +172,10 @@ private fun AppShell(
                             snackbarHostState = snackbarHostState,
                             onOpenReader = onOpenReader,
                             onOpenDnsGuide = { onNavigate(DnsGuideRoute) },
+                        )
+                        Tab.Latest -> LatestScreen(
+                            isExpanded = isExpanded,
+                            onOpenArticle = onOpenReader,
                         )
                         Tab.Favorites -> FavoritesScreen(
                             isExpanded = isExpanded,

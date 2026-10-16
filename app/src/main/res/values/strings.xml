@@ -23,7 +23,7 @@
     <string name="language_system">System default</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_bangla" translatable="false">বাংলা</string>
-    <string name="filter_all_languages">All</string>
+    <string name="filter_all_languages">All languages</string>
     <string name="filter_all_countries">All countries</string>
     <string name="country_bangladesh">Bangladesh</string>
 
@@ -55,6 +55,8 @@
     <string name="explore_results">Newspapers · %1$d</string>
     <string name="explore_empty">No newspapers match your search and filters.</string>
     <string name="explore_clear_filters">Clear filters</string>
+    <string name="explore_view_list">List view</string>
+    <string name="explore_view_grid">Grid view</string>
     <string name="explore_country_title">Country</string>
     <string name="explore_disclaimer">PaperFox opens each publisher\'s own website. Listings don\'t imply endorsement by or affiliation with any publisher.</string>
     <string name="source_subtitle">%1$s · %2$s</string>
@@ -233,7 +235,7 @@
     <string name="privacy_local_title">Stored on your device</string>
     <string name="privacy_local_body">Your favorites, bookmarks, site exceptions and preferences are stored only on this device. PaperFox has no account and no server, and it never uploads the pages you read, your bookmarks or your history. App data is excluded from cloud backup.</string>
     <string name="privacy_publishers_title">Publishers you open</string>
-    <string name="privacy_publishers_body">Opening a newspaper connects you directly to that publisher\'s website and any third parties it uses that aren\'t filtered. They can see your visit, set cookies and apply their own privacy policies, subscriptions and sign-ins. To show newspaper icons, PaperFox also downloads each publisher\'s site icon directly from its homepage (no third-party icon service) and stores it on this device.</string>
+    <string name="privacy_publishers_body">Opening a newspaper connects you directly to that publisher\'s website and any third parties it uses that aren\'t filtered. They can see your visit, set cookies and apply their own privacy policies, subscriptions and sign-ins. To show newspaper icons, PaperFox also downloads each publisher\'s site icon directly from its homepage (no third-party icon service) and stores it on this device. The Latest tab downloads the public RSS feeds of papers in your chosen region directly from each publisher and keeps only recent headlines on this device. Read mode rearranges the page already open in the reader, on your device; the text is never saved or sent anywhere.</string>
     <string name="privacy_filtering_title">How filtering works</string>
     <string name="privacy_filtering_body">PaperFox checks requests made by the page against a built-in list of known advertising and tracking domains and blocks matching third-party requests on the device. With filtering on, third-party cookies are also refused. Filtering can\'t catch everything, and you can turn it off for any site.</string>
     <string name="privacy_dns_title">Private DNS</string>
@@ -251,8 +253,30 @@
     <string name="licenses_libraries_body">Dagger Hilt (Apache 2.0, © Google). OkHttp, used for its Public Suffix List (Apache 2.0, © Square, Inc.; PSL under MPL 2.0, © Mozilla Foundation). Kotlin and kotlinx libraries (Apache 2.0, © JetBrains).</string>
     <string name="licenses_font_title">Google Sans Flex</string>
     <string name="licenses_font_body">Copyright 2015 The Google Sans Flex Authors. Licensed under the SIL Open Font License 1.1.</string>
-    <string name="licenses_filters_title">Filter list</string>
-    <string name="licenses_filters_body">The built-in list of ad and tracker hostnames was written for PaperFox. No third-party filter list text is redistributed.</string>
+    <string name="licenses_filters_title">Filter lists</string>
+    <string name="licenses_filters_body">PaperFox\'s own list of ad and tracker hostnames was written for this app. It also includes the adservers section of the AdGuard Mobile Ads filter, © AdGuard Software Ltd. and contributors, licensed under the GNU General Public License v3.0. Source: github.com/AdguardTeam/AdguardFilters</string>
     <string name="licenses_catalog_title">Newspaper names</string>
     <string name="licenses_catalog_body">Newspaper names belong to their publishers and are used only to link to their official websites. Site icons are downloaded from each publisher\'s own website, stored only on this device and used only to identify the link. Publishers can ask for corrections or removal.</string>
+    <string name="licenses_readmode_title">Read mode</string>
+    <string name="licenses_readmode_body">Mozilla Readability (Apache 2.0, © Arc90 Inc and Mozilla) extracts articles on this device. Coil (Apache 2.0, © Coil Contributors) loads images. Headlines come from each publisher\'s public RSS feed.</string>
+
+    <!-- Latest -->
+    <string name="tab_latest">Latest</string>
+    <string name="latest_refresh">Refresh headlines</string>
+    <string name="latest_all_papers">All papers</string>
+    <string name="latest_source_time">%1$s · %2$s</string>
+    <string name="latest_empty">Couldn\'t load headlines. Check your connection and try again.</string>
+    <string name="latest_no_feeds">No papers from %1$s offer a public feed yet. Pick another region, or browse them in Explore.</string>
+    <string name="latest_footnote">Headlines come from each publisher\'s public RSS feed, for the region you chose. Papers without a feed aren\'t listed here but can still be opened from Explore.</string>
+
+    <!-- Read mode -->
+    <string name="reader_read_mode">Read mode</string>
+    <string name="read_mode_exit">Exit Read mode</string>
+    <string name="read_mode_back_to_page">Back to page</string>
+    <string name="article_paywalled_title">Subscriber article</string>
+    <string name="article_paywalled_body">The publisher marks this article as for subscribers, so Read mode won\'t show it.</string>
+    <string name="article_unreadable_title">Nothing to read here</string>
+    <string name="article_unreadable_body">Read mode couldn\'t find text on this page. It may be a video or picture page.</string>
+    <string name="article_failed_title">Read mode didn\'t work on this page</string>
+    <string name="article_failed_body">Try again once the page has finished loading.</string>
 </resources>

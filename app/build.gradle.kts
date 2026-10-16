@@ -79,6 +79,8 @@ dependencies {
     // Used only for its vetted Public Suffix List (registrable-domain matching), not for WebView traffic.
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import com.debugly.paperfox.data.db.BookmarkDao
 import com.debugly.paperfox.data.db.FavoriteDao
+import com.debugly.paperfox.data.db.FeedDao
 import com.debugly.paperfox.data.db.PaperFoxDatabase
 import com.debugly.paperfox.data.db.SiteExceptionDao
 import dagger.Module
@@ -40,10 +41,15 @@ object AppModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): PaperFoxDatabase =
-        Room.databaseBuilder(context, PaperFoxDatabase::class.java, "paperfox.db").build()
+        Room.databaseBuilder(context, PaperFoxDatabase::class.java, "paperfox.db")
+            .addMigrations(PaperFoxDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideFavoriteDao(db: PaperFoxDatabase): FavoriteDao = db.favoriteDao()
+
+    @Provides
+    fun provideFeedDao(db: PaperFoxDatabase): FeedDao = db.feedDao()
 
     @Provides
     fun provideBookmarkDao(db: PaperFoxDatabase): BookmarkDao = db.bookmarkDao()
@@ -51,7 +57,10 @@ object AppModule {
     @Provides
     fun provideSiteExceptionDao(db: PaperFoxDatabase): SiteExceptionDao = db.siteExceptionDao()
 
-    /** For app-owned requests only (favicons). Publisher pages load in WebView, not through this. */
+    /**
+     * For app-owned requests only (favicons, public feeds, feed images). Publisher pages load in
+     * WebView, not through this.
+     */
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient = OkHttpClient.Builder()

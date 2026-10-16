@@ -24,6 +24,7 @@ internal data class SourceDto(
     val categories: List<String> = emptyList(),
     val sourceType: String = "WEBSITE",
     val isActive: Boolean = true,
+    val feedUrl: String? = null,
 )
 
 data class CatalogParseResult(
@@ -82,6 +83,11 @@ object CatalogParser {
         require(countryRegex.matches(country)) { "invalid country code" }
         require(dto.languageCodes.isNotEmpty() && dto.languageCodes.all { languageRegex.matches(it) }) { "invalid languages" }
         val type = SourceType.entries.firstOrNull { it.name == dto.sourceType } ?: error("unknown source type")
+        val feed = dto.feedUrl?.let { raw ->
+            val feedUrl = requireNotNull(raw.toHttpUrlOrNull()) { "invalid feed URL" }
+            require(feedUrl.scheme == "https") { "feed must use HTTPS" }
+            feedUrl.toString()
+        }
 
         NewspaperSource(
             id = id,
@@ -94,6 +100,7 @@ object CatalogParser {
             languageCodes = dto.languageCodes,
             categories = dto.categories,
             sourceType = type,
+            feedUrl = feed,
         )
     }
 }

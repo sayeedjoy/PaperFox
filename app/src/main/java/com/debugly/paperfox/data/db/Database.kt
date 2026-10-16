@@ -11,6 +11,8 @@ import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "favorite_source")
@@ -108,13 +110,62 @@ interface SiteExceptionDao {
     suspend fun deleteAll()
 }
 
+/** Cached feed headline. Article text is never stored (PRD: no offline full-text copies). */
+@Entity(tableName = "feed_item", indices = [Index("sourceId"), Index("publishedAt")])
+data class FeedItemEntity(
+    @PrimaryKey val url: String,
+    val sourceId: String,
+    val title: String,
+    val imageUrl: String?,
+    val publishedAt: Long,
+    val fetchedAt: Long,
+)
+
+@Dao
+interface FeedDao {
+    @Query("SELECT * FROM feed_item ORDER BY publishedAt DESC LIMIT :limit")
+    fun observeLatest(limit: Int): Flow<List<FeedItemEntity>>
+
+    @Upsert
+    suspend fun upsert(items: List<FeedItemEntity>)
+
+    @Query("DELETE FROM feed_item WHERE publishedAt < :before")
+    suspend fun deleteOlderThan(before: Long)
+
+    /** Keeps only the newest [keep] items of one source. */
+    @Query(
+        "DELETE FROM feed_item WHERE sourceId = :sourceId AND url NOT IN " +
+            "(SELECT url FROM feed_item WHERE sourceId = :sourceId ORDER BY publishedAt DESC LIMIT :keep)"
+    )
+    suspend fun trimSource(sourceId: String, keep: Int)
+
+    @Query("DELETE FROM feed_item")
+    suspend fun deleteAll()
+}
+
 @Database(
-    entities = [FavoriteSourceEntity::class, BookmarkEntity::class, SiteExceptionEntity::class],
-    version = 1,
+    entities = [FavoriteSourceEntity::class, BookmarkEntity::class, SiteExceptionEntity::class, FeedItemEntity::class],
+    version = 2,
     exportSchema = false,
 )
 abstract class PaperFoxDatabase : RoomDatabase() {
     abstract fun favoriteDao(): FavoriteDao
     abstract fun bookmarkDao(): BookmarkDao
     abstract fun siteExceptionDao(): SiteExceptionDao
+    abstract fun feedDao(): FeedDao
+
+    companion object {
+        /** v2 adds the Read mode headline cache; existing user data is untouched. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `feed_item` (`url` TEXT NOT NULL, `sourceId` TEXT NOT NULL, " +
+                        "`title` TEXT NOT NULL, `imageUrl` TEXT, `publishedAt` INTEGER NOT NULL, " +
+                        "`fetchedAt` INTEGER NOT NULL, PRIMARY KEY(`url`))"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_feed_item_sourceId` ON `feed_item` (`sourceId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_feed_item_publishedAt` ON `feed_item` (`publishedAt`)")
+            }
+        }
+    }
 }

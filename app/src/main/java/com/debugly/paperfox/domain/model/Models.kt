@@ -13,6 +13,8 @@ data class NewspaperSource(
     val languageCodes: List<String>,
     val categories: List<String>,
     val sourceType: SourceType,
+    /** Publisher's own public RSS/Atom feed, used only for headlines in Read mode (FR-19). */
+    val feedUrl: String? = null,
 ) {
     val primaryHost: String get() = domains.first()
 
@@ -38,6 +40,15 @@ data class NewspaperSource(
 }
 
 enum class SourceType { WEBSITE, AUTHORIZED_FEED }
+
+/** A headline from a publisher's public feed. Only title, link, image and time are kept. */
+data class FeedItem(
+    val url: String,
+    val sourceId: String,
+    val title: String,
+    val imageUrl: String?,
+    val publishedAt: Long,
+)
 
 data class Bookmark(
     val id: Long,

@@ -186,6 +186,7 @@ fun LicensesScreen(onBack: () -> Unit) {
         R.string.licenses_font_title to R.string.licenses_font_body,
         R.string.licenses_filters_title to R.string.licenses_filters_body,
         R.string.licenses_catalog_title to R.string.licenses_catalog_body,
+        R.string.licenses_readmode_title to R.string.licenses_readmode_body,
     )
     TextSectionsScreen(
         title = stringResource(R.string.licenses_title),
