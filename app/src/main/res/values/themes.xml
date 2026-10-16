@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.PaperFox" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Splash: shown until preferences load, then swapped for the app theme. -->
+    <style name="Theme.PaperFox.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.PaperFox</item>
+    </style>
+
+    <!-- AppCompat host for per-app language support; all UI is Compose + Material 3. -->
+    <style name="Theme.PaperFox" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
 </resources>
