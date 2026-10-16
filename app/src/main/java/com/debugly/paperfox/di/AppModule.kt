@@ -18,6 +18,8 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
 import javax.inject.Qualifier
 import javax.inject.Singleton
 
@@ -48,6 +50,16 @@ object AppModule {
 
     @Provides
     fun provideSiteExceptionDao(db: PaperFoxDatabase): SiteExceptionDao = db.siteExceptionDao()
+
+    /** For app-owned requests only (favicons). Publisher pages load in WebView, not through this. */
+    @Provides
+    @Singleton
+    fun provideOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
+        .callTimeout(20, TimeUnit.SECONDS)
+        .followSslRedirects(false) // never follow an https → http downgrade
+        .build()
 
     @Provides
     @Singleton

@@ -2,6 +2,8 @@ package com.debugly.paperfox.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.debugly.paperfox.data.favicon.FaviconRepository
+import com.debugly.paperfox.data.favicon.SourceIcon
 import com.debugly.paperfox.data.repository.AppPreferences
 import com.debugly.paperfox.data.repository.BookmarkRepository
 import com.debugly.paperfox.data.repository.FavoritesRepository
@@ -66,6 +68,7 @@ data class ExploreUiState(
     val results: List<SourceItem> = emptyList(),
     val favorites: List<NewspaperSource> = emptyList(),
     val totalSources: Int = 0,
+    val icons: Map<String, SourceIcon> = emptyMap(),
 )
 
 private data class ExploreFilters(val query: String = "", val language: String = "", val country: String? = null)
@@ -75,13 +78,19 @@ class ExploreViewModel @Inject constructor(
     newspapers: NewspaperRepository,
     settings: SettingsRepository,
     private val favorites: FavoritesRepository,
+    favicons: FaviconRepository,
 ) : ViewModel() {
 
     private val filters = MutableStateFlow(ExploreFilters())
 
+    init {
+        // Icons for the whole directory: cached ones show instantly, missing ones download once.
+        viewModelScope.launch { favicons.prefetch(newspapers.load()) }
+    }
+
     val uiState: StateFlow<ExploreUiState> = combine(
-        newspapers.sources, favorites.favoriteIds, filters, settings.preferences,
-    ) { sources, favoriteIds, f, prefs ->
+        newspapers.sources, favorites.favoriteIds, filters, settings.preferences, favicons.icons,
+    ) { sources, favoriteIds, f, prefs, icons ->
         val favoriteSet = favoriteIds.toSet()
         val countries = sources.map { it.countryCode }.distinct()
             .sortedWith(compareBy({ it != "BD" }, { it }))
@@ -102,6 +111,7 @@ class ExploreViewModel @Inject constructor(
             results = filtered.map { SourceItem(it, it.id in favoriteSet) },
             favorites = favoriteIds.mapNotNull { byId[it] },
             totalSources = sources.size,
+            icons = icons,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExploreUiState())
 
@@ -124,24 +134,31 @@ data class FavoritesUiState(
     val sources: List<NewspaperSource> = emptyList(),
     val bookmarks: List<Bookmark> = emptyList(),
     val sourceNames: Map<String, String> = emptyMap(),
+    val icons: Map<String, SourceIcon> = emptyMap(),
 )
 
 @HiltViewModel
 class FavoritesViewModel @Inject constructor(
-    newspapers: NewspaperRepository,
+    private val newspapers: NewspaperRepository,
     private val favorites: FavoritesRepository,
     private val bookmarks: BookmarkRepository,
+    favicons: FaviconRepository,
 ) : ViewModel() {
 
+    init {
+        viewModelScope.launch { favicons.prefetch(newspapers.load()) }
+    }
+
     val uiState: StateFlow<FavoritesUiState> = combine(
-        newspapers.sources, favorites.favoriteIds, bookmarks.bookmarks,
-    ) { sources, ids, saved ->
+        newspapers.sources, favorites.favoriteIds, bookmarks.bookmarks, favicons.icons,
+    ) { sources, ids, saved, icons ->
         val byId = sources.associateBy { it.id }
         FavoritesUiState(
             isLoading = false,
             sources = ids.mapNotNull { byId[it] },
             bookmarks = saved,
             sourceNames = byId.mapValues { it.value.name },
+            icons = icons,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FavoritesUiState())
 

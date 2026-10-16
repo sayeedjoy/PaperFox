@@ -36,6 +36,7 @@ interface ReaderWebListener {
     fun onExternalLink(url: String)
     fun onNavigationBlocked()
     fun onRenderProcessGone()
+    fun onPageIcon(icon: Bitmap)
 
     /** Called on a WebView network thread. Must be thread-safe. */
     fun onRequestBlocked()
@@ -153,6 +154,10 @@ class ReaderChromeClient(private val listener: ReaderWebListener) : WebChromeCli
     override fun onProgressChanged(view: WebView, newProgress: Int) = listener.onProgress(newProgress)
     override fun onReceivedTitle(view: WebView, title: String?) {
         if (!title.isNullOrBlank()) listener.onTitle(title)
+    }
+
+    override fun onReceivedIcon(view: WebView, icon: Bitmap?) {
+        if (icon != null) listener.onPageIcon(icon)
     }
 
     override fun onPermissionRequest(request: PermissionRequest) = request.deny()

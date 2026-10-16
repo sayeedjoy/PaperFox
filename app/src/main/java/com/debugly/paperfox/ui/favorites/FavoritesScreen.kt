@@ -103,7 +103,8 @@ import com.debugly.paperfox.ui.components.ExpressiveTextButton
 import com.debugly.paperfox.ui.components.ExpressiveTonalButton
 import com.debugly.paperfox.ui.components.GroupedCard
 import com.debugly.paperfox.ui.components.IconBadge
-import com.debugly.paperfox.ui.components.MonogramBadge
+import com.debugly.paperfox.ui.components.FaviconAvatar
+import com.debugly.paperfox.ui.components.SourceAvatar
 import com.debugly.paperfox.ui.navigation.ListEndPadding
 import com.debugly.paperfox.ui.theme.BadgeColors
 import kotlinx.coroutines.CoroutineScope
@@ -287,7 +288,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.favoriteItems(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MonogramBadge(source.monogram, BadgeColors.forKey(source.id))
+                SourceAvatar(source, state.icons[source.id])
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(source.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -394,11 +395,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.bookmarkItems(
                     Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconBadge(
-                        icon = Icons.Rounded.Bookmark,
-                        containerColor = bookmark.sourceId?.let { BadgeColors.forKey(it) } ?: MaterialTheme.colorScheme.tertiaryContainer,
-                        iconColor = if (bookmark.sourceId != null) BadgeColors.ContentTint else MaterialTheme.colorScheme.onTertiaryContainer,
-                    )
+                    FaviconAvatar(icon = bookmark.sourceId?.let { state.icons[it] }) {
+                        IconBadge(
+                            icon = Icons.Rounded.Bookmark,
+                            containerColor = bookmark.sourceId?.let { BadgeColors.forKey(it) } ?: MaterialTheme.colorScheme.tertiaryContainer,
+                            iconColor = if (bookmark.sourceId != null) BadgeColors.ContentTint else MaterialTheme.colorScheme.onTertiaryContainer,
+                        )
+                    }
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(bookmark.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)

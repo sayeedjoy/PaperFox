@@ -233,7 +233,7 @@
     <string name="privacy_local_title">Stored on your device</string>
     <string name="privacy_local_body">Your favorites, bookmarks, site exceptions and preferences are stored only on this device. PaperFox has no account and no server, and it never uploads the pages you read, your bookmarks or your history. App data is excluded from cloud backup.</string>
     <string name="privacy_publishers_title">Publishers you open</string>
-    <string name="privacy_publishers_body">Opening a newspaper connects you directly to that publisher\'s website and any third parties it uses that aren\'t filtered. They can see your visit, set cookies and apply their own privacy policies, subscriptions and sign-ins.</string>
+    <string name="privacy_publishers_body">Opening a newspaper connects you directly to that publisher\'s website and any third parties it uses that aren\'t filtered. They can see your visit, set cookies and apply their own privacy policies, subscriptions and sign-ins. To show newspaper icons, PaperFox also downloads each publisher\'s site icon directly from its homepage (no third-party icon service) and stores it on this device.</string>
     <string name="privacy_filtering_title">How filtering works</string>
     <string name="privacy_filtering_body">PaperFox checks requests made by the page against a built-in list of known advertising and tracking domains and blocks matching third-party requests on the device. With filtering on, third-party cookies are also refused. Filtering can\'t catch everything, and you can turn it off for any site.</string>
     <string name="privacy_dns_title">Private DNS</string>
@@ -254,5 +254,5 @@
     <string name="licenses_filters_title">Filter list</string>
     <string name="licenses_filters_body">The built-in list of ad and tracker hostnames was written for PaperFox. No third-party filter list text is redistributed.</string>
     <string name="licenses_catalog_title">Newspaper names</string>
-    <string name="licenses_catalog_body">Newspaper names belong to their publishers and are used only to link to their official websites. No logos are included. Publishers can ask for corrections or removal.</string>
+    <string name="licenses_catalog_body">Newspaper names belong to their publishers and are used only to link to their official websites. Site icons are downloaded from each publisher\'s own website, stored only on this device and used only to identify the link. Publishers can ask for corrections or removal.</string>
 </resources>

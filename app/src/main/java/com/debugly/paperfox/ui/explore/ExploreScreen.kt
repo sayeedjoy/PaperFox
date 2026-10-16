@@ -91,7 +91,8 @@ import com.debugly.paperfox.ui.components.EmptyState
 import com.debugly.paperfox.ui.components.ExpressiveIconButton
 import com.debugly.paperfox.ui.components.ExpressiveTonalButton
 import com.debugly.paperfox.ui.components.GroupedCard
-import com.debugly.paperfox.ui.components.MonogramBadge
+import com.debugly.paperfox.ui.components.SourceAvatar
+import com.debugly.paperfox.data.favicon.SourceIcon
 import com.debugly.paperfox.ui.components.OptionDialog
 import com.debugly.paperfox.ui.components.SectionHeader
 import com.debugly.paperfox.ui.components.expressiveSpring
@@ -184,7 +185,7 @@ private fun ExploreContent(
             fullWidth("favorites") {
                 Column(Modifier.padding(top = 16.dp)) {
                     SectionHeader(stringResource(R.string.explore_your_favorites))
-                    FavoritesStrip(state.favorites, onOpen)
+                    FavoritesStrip(state.favorites, state.icons, onOpen)
                 }
             }
         }
@@ -211,6 +212,7 @@ private fun ExploreContent(
             itemsIndexed(state.results, key = { _, item -> item.source.id }) { index, item ->
                 SourceCard(
                     item = item,
+                    icon = state.icons[item.source.id],
                     isFirst = index == 0,
                     isLast = index == state.results.lastIndex,
                     standalone = isExpanded,
@@ -307,7 +309,11 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
 }
 
 @Composable
-private fun FavoritesStrip(favorites: List<NewspaperSource>, onOpen: (NewspaperSource) -> Unit) {
+private fun FavoritesStrip(
+    favorites: List<NewspaperSource>,
+    icons: Map<String, SourceIcon>,
+    onOpen: (NewspaperSource) -> Unit,
+) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(favorites, key = { it.id }) { source ->
             Column(
@@ -319,7 +325,7 @@ private fun FavoritesStrip(favorites: List<NewspaperSource>, onOpen: (NewspaperS
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                MonogramBadge(source.monogram, BadgeColors.forKey(source.id), size = 56.dp)
+                SourceAvatar(source, icons[source.id], size = 56.dp)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     source.localName ?: source.name,
@@ -336,6 +342,7 @@ private fun FavoritesStrip(favorites: List<NewspaperSource>, onOpen: (NewspaperS
 @Composable
 private fun SourceCard(
     item: SourceItem,
+    icon: SourceIcon?,
     isFirst: Boolean,
     isLast: Boolean,
     standalone: Boolean,
@@ -356,7 +363,7 @@ private fun SourceCard(
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MonogramBadge(source.monogram, BadgeColors.forKey(source.id))
+            SourceAvatar(source, icon)
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(source.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

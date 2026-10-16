@@ -103,7 +103,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import com.debugly.paperfox.R
+import com.debugly.paperfox.data.favicon.SourceIcon
+import com.debugly.paperfox.domain.model.NewspaperSource
 import com.debugly.paperfox.ui.theme.BadgeColors
 import com.debugly.paperfox.ui.theme.ThemeMode
 
@@ -408,6 +415,50 @@ fun MonogramBadge(
             color = contentColor,
             maxLines = 1
         )
+    }
+}
+
+/**
+ * Publisher avatar: the site's own favicon (cached on device) in a circle, or the monogram
+ * while it's missing. Opaque square icons fill the circle; transparent ones sit padded on white
+ * so dark logos stay readable in dark mode. The icon crossfades in when it arrives.
+ */
+@Composable
+fun SourceAvatar(
+    source: NewspaperSource,
+    icon: SourceIcon?,
+    modifier: Modifier = Modifier,
+    size: Dp = 48.dp,
+) = FaviconAvatar(icon, modifier, size) {
+    MonogramBadge(source.monogram, BadgeColors.forKey(source.id), size = size)
+}
+
+/** Favicon in a circle, or [fallback] while there is none. */
+@Composable
+fun FaviconAvatar(
+    icon: SourceIcon?,
+    modifier: Modifier = Modifier,
+    size: Dp = 48.dp,
+    fallback: @Composable () -> Unit,
+) {
+    Crossfade(targetState = icon, label = "faviconAvatar", modifier = modifier) { current ->
+        if (current == null) {
+            fallback()
+        } else {
+            val image = remember(current.bitmap) { current.bitmap.asImageBitmap() }
+            Box(
+                Modifier.size(size).clip(CircleShape).background(Color.White),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    bitmap = image,
+                    contentDescription = null,
+                    contentScale = if (current.fullBleed) ContentScale.Crop else ContentScale.Fit,
+                    filterQuality = FilterQuality.High,
+                    modifier = if (current.fullBleed) Modifier.fillMaxSize() else Modifier.size(size * 0.62f),
+                )
+            }
+        }
     }
 }
 

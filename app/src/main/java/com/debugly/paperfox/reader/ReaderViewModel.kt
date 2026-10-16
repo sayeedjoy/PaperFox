@@ -1,6 +1,8 @@
 package com.debugly.paperfox.reader
 
+import android.graphics.Bitmap
 import androidx.annotation.StringRes
+import com.debugly.paperfox.data.favicon.FaviconRepository
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -69,6 +71,7 @@ class ReaderViewModel @AssistedInject constructor(
     private val exceptions: SiteExceptionRepository,
     private val newspapers: NewspaperRepository,
     private val webData: WebDataCleaner,
+    private val favicons: FaviconRepository,
     val contentFilter: ContentFilter,
     settings: SettingsRepository,
 ) : ViewModel(), ReaderWebListener {
@@ -147,6 +150,17 @@ class ReaderViewModel @AssistedInject constructor(
     override fun onRequestBlocked() = page.update { it.copy(blockedCount = it.blockedCount + 1) }
     override fun onNavigationBlocked() = sendMessage(R.string.reader_link_blocked)
     override fun onRenderProcessGone() = page.update { it.copy(error = ReaderError.Crashed, isLoading = false) }
+
+    /** Only stores the icon when the page is on one of the source's approved hosts. */
+    override fun onPageIcon(icon: Bitmap) {
+        val host = Domains.hostOf(page.value.url) ?: return
+        viewModelScope.launch {
+            val source = route.sourceId?.let { newspapers.byId(it) }?.takeIf { host in it.domains }
+                ?: newspapers.forHost(host)
+                ?: return@launch
+            favicons.saveFromPage(source.id, icon)
+        }
+    }
 
     /** Handled by the screen (needs an Activity to start); kept here for a single listener. */
     var externalLinkHandler: ((String) -> Unit)? = null
