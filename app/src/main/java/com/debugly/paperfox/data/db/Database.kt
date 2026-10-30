@@ -123,8 +123,8 @@ data class FeedItemEntity(
 
 @Dao
 interface FeedDao {
-    @Query("SELECT * FROM feed_item ORDER BY publishedAt DESC LIMIT :limit")
-    fun observeLatest(limit: Int): Flow<List<FeedItemEntity>>
+    @Query("SELECT * FROM feed_item WHERE sourceId IN (:sourceIds) ORDER BY publishedAt DESC LIMIT :limit")
+    fun observeLatest(sourceIds: List<String>, limit: Int): Flow<List<FeedItemEntity>>
 
     @Upsert
     suspend fun upsert(items: List<FeedItemEntity>)

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
@@ -49,9 +50,12 @@ class FeedRepository @Inject constructor(
     private val newspapers: NewspaperRepository,
     private val settings: SettingsRepository,
 ) {
-    val items: Flow<List<FeedItem>> = dao.observeLatest(limit = 400).map { list ->
-        list.map { FeedItem(it.url, it.sourceId, it.title, it.imageUrl, it.publishedAt) }
-    }
+    /** Newest cached headlines of [sourceIds] only, so filtered-out papers don't use up the limit. */
+    fun items(sourceIds: List<String>): Flow<List<FeedItem>> =
+        if (sourceIds.isEmpty()) flowOf(emptyList())
+        else dao.observeLatest(sourceIds, limit = 400).map { list ->
+            list.map { FeedItem(it.url, it.sourceId, it.title, it.imageUrl, it.publishedAt) }
+        }
 
     private val _state = MutableStateFlow(FeedRefreshState())
     val state: StateFlow<FeedRefreshState> = _state.asStateFlow()

@@ -16,6 +16,13 @@ object HeadlineFilter {
     fun papers(papers: List<NewspaperSource>, language: String): List<NewspaperSource> =
         if (language.isEmpty()) papers else papers.filter { language in it.languageCodes }
 
+    /**
+     * Papers whose headlines to load: [selectedId] when it is among [papers], else all of them.
+     * Narrowing in the query keeps busy outlets from using up the row limit.
+     */
+    fun sourceIds(papers: List<NewspaperSource>, selectedId: String?): List<String> =
+        papers.firstOrNull { it.id == selectedId }?.let { listOf(it.id) } ?: papers.map { it.id }
+
     /** Headlines of [papers] only; [selectedId] narrows to one paper when it is among them. */
     fun headlines(items: List<FeedItem>, papers: List<NewspaperSource>, selectedId: String?): List<HeadlineItem> {
         val byId = papers.associateBy { it.id }

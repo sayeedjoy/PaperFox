@@ -10,10 +10,12 @@ import com.debugly.paperfox.data.repository.SettingsRepository
 import com.debugly.paperfox.domain.model.FeedItem
 import com.debugly.paperfox.domain.model.NewspaperSource
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -43,7 +45,19 @@ data class LatestUiState(
     val showImages: Boolean = true,
 )
 
+/** What the region and filters resolve to; [selectedId] is null unless among [papers]. */
+private data class Selection(
+    val region: String,
+    val regions: List<String>,
+    val languages: List<String>,
+    val language: String,
+    val papers: List<NewspaperSource>,
+    val selectedId: String?,
+    val dataSaver: Boolean,
+)
+
 /** Latest headlines from the selected region's papers (their public RSS/Atom feeds). */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class LatestViewModel @Inject constructor(
     newspapers: NewspaperRepository,
@@ -70,25 +84,38 @@ class LatestViewModel @Inject constructor(
         Triple(region, regions, inRegion)
     }
 
-    val uiState: StateFlow<LatestUiState> = combine(
-        regionSources, feeds.items, feeds.state, filters, favicons.icons,
-    ) { (region, regions, regionPapers), items, refresh, (selectedId, lang, dataSaver), icons ->
+    private val selection = combine(regionSources, filters) { (region, regions, regionPapers), (selectedId, lang, dataSaver) ->
         val languages = HeadlineFilter.languages(regionPapers)
-        val effectiveLanguage = HeadlineFilter.effectiveLanguage(lang, languages)
-        val papers = HeadlineFilter.papers(regionPapers, effectiveLanguage)
+        val language = HeadlineFilter.effectiveLanguage(lang, languages)
+        val papers = HeadlineFilter.papers(regionPapers, language)
+        Selection(region, regions, languages, language, papers, selectedId?.takeIf { id -> papers.any { it.id == id } }, dataSaver)
+    }.distinctUntilChanged()
+
+    // Queried per selection so the row limit covers only papers that can be shown.
+    private val headlines = selection
+        .map { it.papers to it.selectedId }
+        .distinctUntilChanged()
+        .flatMapLatest { (papers, selectedId) ->
+            feeds.items(HeadlineFilter.sourceIds(papers, selectedId))
+                .map { HeadlineFilter.headlines(it, papers, selectedId) }
+        }
+
+    val uiState: StateFlow<LatestUiState> = combine(
+        selection, headlines, feeds.state, favicons.icons,
+    ) { s, headlines, refresh, icons ->
         LatestUiState(
             isLoading = false,
             isRefreshing = refresh.isRefreshing,
-            region = region,
-            regions = regions,
-            languages = languages,
-            language = effectiveLanguage,
-            sources = papers,
-            selectedSourceId = selectedId?.takeIf { id -> papers.any { it.id == id } },
-            headlines = HeadlineFilter.headlines(items, papers, selectedId),
+            region = s.region,
+            regions = s.regions,
+            languages = s.languages,
+            language = s.language,
+            sources = s.papers,
+            selectedSourceId = s.selectedId,
+            headlines = headlines,
             icons = icons,
-            hasRefreshed = refresh.region == region && refresh.lastRefreshedAt > 0,
-            showImages = !dataSaver,
+            hasRefreshed = refresh.region == s.region && refresh.lastRefreshedAt > 0,
+            showImages = !s.dataSaver,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LatestUiState())
 

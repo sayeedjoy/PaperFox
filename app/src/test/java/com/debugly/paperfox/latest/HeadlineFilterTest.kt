@@ -52,6 +52,15 @@ class HeadlineFilterTest {
     }
 
     @Test
+    fun `queried sources are the shown papers, or just the selected one among them`() {
+        val bangla = HeadlineFilter.papers(papers, "bn")
+        assertEquals(listOf("alo", "ittefaq"), HeadlineFilter.sourceIds(bangla, selectedId = null))
+        assertEquals(listOf("ittefaq"), HeadlineFilter.sourceIds(bangla, selectedId = "ittefaq"))
+        assertEquals(listOf("alo", "ittefaq"), HeadlineFilter.sourceIds(bangla, selectedId = "tribune"))
+        assertEquals(emptyList<String>(), HeadlineFilter.sourceIds(emptyList(), selectedId = null))
+    }
+
+    @Test
     fun `a language missing from the region falls back to all`() {
         assertEquals("", HeadlineFilter.effectiveLanguage("en", listOf("bn")))
         assertEquals("bn", HeadlineFilter.effectiveLanguage("bn", listOf("bn", "en")))
