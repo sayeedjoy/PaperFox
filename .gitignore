@@ -20,3 +20,4 @@ CLAUDE.local.md
 
 # Kotlin compiler caches
 .kotlin/
+.hotswan/
