@@ -81,7 +81,7 @@ class FeedParserTest {
                 <title type="html">Atom &lt;i&gt;story&lt;/i&gt;</title>
                 <link rel="alternate" href="https://www.paper.example/a/1"/>
                 <link rel="enclosure" href="https://www.paper.example/a/1.mp3"/>
-                <published>2026-10-16T20:06:47.000000Z</published>
+                <published>2026-10-16T14:30:47.000000Z</published>
                 <summary>No image here</summary>
               </entry>
             </feed>
@@ -90,20 +90,32 @@ class FeedParserTest {
         assertEquals("Atom story", item.title)
         assertEquals("https://www.paper.example/a/1", item.url)
         assertNull(item.imageUrl)
-        // Future timestamps are clamped to "now".
-        assertEquals(now, item.publishedAt)
+        assertEquals(Instant.parse("2026-10-16T14:30:47Z").toEpochMilli(), item.publishedAt)
     }
 
     @Test
-    fun `undated items keep feed order`() {
+    fun `undated and unparseable dates are dropped`() {
         val xml = """
             <rss><channel>
               <item><title>A</title><link>https://www.paper.example/a</link></item>
-              <item><title>B</title><link>https://www.paper.example/b</link></item>
+              <item><title>B</title><link>https://www.paper.example/b</link><pubDate>Fri, 16 Oct 2026, 14:00:00 +0600</pubDate></item>
+              <item><title>C</title><link>https://www.paper.example/c</link><pubDate>Fri, 16 Oct 2026 14:00:00 +0000</pubDate></item>
             </channel></rss>
         """.trimIndent()
-        val items = FeedParser.parse(xml, source, now)
-        assertTrue(items[0].publishedAt > items[1].publishedAt)
+        assertEquals(listOf("C"), FeedParser.parse(xml, source, now).map { it.title })
+    }
+
+    @Test
+    fun `future dates are dropped beyond clock skew, clamped within it`() {
+        val xml = """
+            <rss><channel>
+              <item><title>Mislabelled zone</title><link>https://www.paper.example/a</link><pubDate>Fri, 16 Oct 2026 21:00:00 GMT</pubDate></item>
+              <item><title>Skewed clock</title><link>https://www.paper.example/b</link><pubDate>Fri, 16 Oct 2026 15:05:00 GMT</pubDate></item>
+            </channel></rss>
+        """.trimIndent()
+        val item = FeedParser.parse(xml, source, now).single()
+        assertEquals("Skewed clock", item.title)
+        assertEquals(now, item.publishedAt)
     }
 
     @Test
@@ -124,6 +136,7 @@ class FeedParserTest {
               <item>
                 <title>Story</title>
                 <link>https://www.paper.example/s</link>
+                <pubDate>Fri, 16 Oct 2026 14:00:00 +0000</pubDate>
                 <content:encoded><![CDATA[<!doctype html><html><body><img src="https://cdn.paper.example/s.jpg"></body></html>]]></content:encoded>
               </item>
             </channel></rss>

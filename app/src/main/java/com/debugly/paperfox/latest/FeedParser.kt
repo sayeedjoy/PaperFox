@@ -18,11 +18,12 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Parses RSS 2.0 and Atom feeds into headlines. Keeps only what Read mode lists — title, link,
- * image and time — and only links on the publisher's own sites. Refuses DTDs (XXE).
+ * image and time — and only dated links on the publisher's own sites. Refuses DTDs (XXE).
  */
 object FeedParser {
 
     const val MAX_ITEMS = 60
+    private const val MAX_CLOCK_SKEW_MS = 15L * 60 * 1000
     private val imgSrc = Regex("<img\\b[^>]*?\\bsrc\\s*=\\s*[\"']([^\"']+)[\"']", RegexOption.IGNORE_CASE)
     private val tags = Regex("<[^>]+>")
     private val whitespace = Regex("\\s+")
@@ -51,17 +52,19 @@ object FeedParser {
         val entries = if (root.tagName.equals("feed", ignoreCase = true)) root.children("entry") else root.descendants("item")
         val allowedSites = source.domains.mapTo(HashSet()) { Domains.registrableDomain(it) }
 
-        return entries.take(MAX_ITEMS).mapIndexedNotNull { index, entry ->
-            val link = linkOf(entry)?.toHttpUrlOrNull() ?: return@mapIndexedNotNull null
-            if (link.scheme != "https" || Domains.registrableDomain(link.host) !in allowedSites) return@mapIndexedNotNull null
-            val title = cleanText(entry.childText("title")).takeIf { it.isNotEmpty() } ?: return@mapIndexedNotNull null
+        return entries.take(MAX_ITEMS).mapNotNull { entry ->
+            val link = linkOf(entry)?.toHttpUrlOrNull() ?: return@mapNotNull null
+            if (link.scheme != "https" || Domains.registrableDomain(link.host) !in allowedSites) return@mapNotNull null
+            val title = cleanText(entry.childText("title")).takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            // An undated or future-dated item would be restamped "now" on every refresh and stay
+            // pinned atop Latest, so only a small clock skew is tolerated.
+            val published = dateOf(entry)?.takeIf { it <= now + MAX_CLOCK_SKEW_MS } ?: return@mapNotNull null
             FeedItem(
                 url = link.toString(),
                 sourceId = source.id,
                 title = title,
                 imageUrl = imageOf(entry),
-                // Undated items keep feed order just below "now".
-                publishedAt = dateOf(entry)?.coerceAtMost(now) ?: (now - index * 1000L),
+                publishedAt = published.coerceAtMost(now),
             )
         }.distinctBy { it.url }
     }
